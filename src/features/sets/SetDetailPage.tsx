@@ -37,7 +37,25 @@ function isUuid(val?: string | null): boolean {
 }
 
 /**
- * SetDetailPage — /sets/:id
+ * @fileoverview SetDetailPage — The detail page for a specific set (/sets/:id),
+ *              displaying set metadata, discussions, festivals, theatre preview,
+ *              and management actions for creators and members.
+ *
+ * @module features/sets/SetDetailPage
+ *
+ * @why Provides a comprehensive view of a single set's community, including its
+ *      members, festivals, theatre works, and discussion threads. Centralizes
+ *      all set-specific data fetching, state management, and UI interactions
+ *      in one page so that the set detail view is self-contained and consistent.
+ *
+ * @how Fetches set metadata, discussions, theatre works, and festivals via
+ *      apiFetch in a single useEffect. Maps raw backend data into normalized
+ *      types (SetType, DiscussionItem, TheatreItem, Festival). Manages UI state
+ *      for joining/leaving, festival creation, and update modals.
+ *
+ * @connections Consumes useAuth from context/AuthContext, apiFetch from @/lib/api,
+ *      mapBackendWorkToTheatreItem utility, and UI components like DiscussionCard,
+ *      ActiveFestivalSpotlight, TheatrePreviewSection, CommandCenter, etc.
  */
 export function SetDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -58,18 +76,8 @@ export function SetDetailPage() {
     setIsDeletingDiscussion(true);
     try {
       setDiscussions((prev) => prev.filter((d) => d.id !== discId));
-      let deleted = false;
       if (isUuid(discId)) {
-        const res1 = await apiFetch(`/sets/delete/discussion/${discId}`, { method: "DELETE" }).catch(() => null);
-        if (res1?.ok) deleted = true;
-      }
-      if (!deleted && id) {
-        const res2 = await apiFetch(`/sets/${id}/discussions/${discId}`, { method: "DELETE" }).catch(() => null);
-        if (res2?.ok) deleted = true;
-      }
-      if (!deleted && id) {
-        const res3 = await apiFetch(`/sets/${id}/delete/discussion/${discId}`, { method: "DELETE" }).catch(() => null);
-        if (res3?.ok) deleted = true;
+        await apiFetch(`/sets/delete/discussion_post/${discId}`, { method: "DELETE" });
       }
       triggerToast("Discussion deleted.");
     } catch (err) {

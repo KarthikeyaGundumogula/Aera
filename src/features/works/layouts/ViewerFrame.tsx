@@ -351,7 +351,7 @@ export function ViewerFrame({
 
           <div className={`flex-1 flex flex-col items-center px-4 sm:px-6 pt-[52px] sm:pt-[56px] ${
             hasUpNext 
-              ? "pb-6 sm:pb-8 lg:pb-12" 
+              ? "pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-8 lg:pb-12" 
               : "pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] sm:pb-32 lg:pb-12"
           }`}>
 

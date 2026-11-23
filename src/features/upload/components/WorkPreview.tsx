@@ -1,3 +1,22 @@
+/**
+ * @fileoverview WorkPreview — A composable component that renders a real-time preview
+ *              of the cinematic release using the correct theatre layout based on its
+ *              defined aspect ratio.
+ *
+ * @module features/upload/components/WorkPreview
+ *
+ * @why Decouples the rendering logic from the state management, ensuring the preview
+ *      is always synchronized with the `UploadFormData` while intercepting clicks
+ *      to trigger a modal preview rather than navigation.
+ *
+ * @how Determines the correct rendering component ({@link EditWork}, {@link PosterWork},
+ *      {@link StoryboardWork}) based on `formData.category`. It resolves the final
+ *      display `image` (from originalCover, contentUrl, or thumbnail generation)
+ *      and calculates the correct `aspectRatio` for the container.
+ *
+ * @connections Depends on {@link UploadFormData} and utility functions like
+ *      {@link extractSrcId}, {@link buildThumbnail}, and {@link buildEmbedUrl} from ../../utils/embed.
+ */
 import { useMemo, useState } from "react";
 import { X, Play, Film } from "lucide-react";
 import { TheatreItem } from "../../../types";

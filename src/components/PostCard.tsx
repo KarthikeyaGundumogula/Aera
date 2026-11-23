@@ -5,7 +5,6 @@ import { Camera, Bookmark, Heart, Play, Trash2 } from "lucide-react";
 import { WallPost } from "../types/wall";
 import { TheatreItem } from "../types/theatre";
 import type { Recommendation } from "../types/recommendations";
-const MOCK_RECOMMENDATIONS: any[] = [];
 import { FeedRecommendationCard } from "./FeedRecommendationCard";
 import { Original } from "../types/originals";
 import { useMediaQuery } from "../hooks/useMediaQuery";
@@ -18,8 +17,6 @@ import { ShareAction } from "./actions/ShareAction";
 import type { LedgerItem } from "../types/ledger";
 import { LedgerWallCard } from "../features/profile/components/LedgerWallCard";
 import { SpiritIcon } from "./icons/AppIcons";
-const ARTISTS_MOCK: any[] = [];
-const GRID_ITEMS: any[] = [];
 import { EmbeddedWorkBox } from "./EmbeddedWorkBox";
 
 import { formatRelativeTime } from "@/utils/time";
@@ -140,9 +137,6 @@ const CardLayout: React.FC<CardLayoutProps> = ({
     }
   };
 
-  const artistObj = ARTISTS_MOCK.find(
-    (a: any) => a.id === artistId || a.name.toLowerCase() === artistName.toLowerCase()
-  );
   const followersCount =
     artistOverride?.followersCount ??
     (artistOverride?.favoritesCount
@@ -151,7 +145,6 @@ const CardLayout: React.FC<CardLayoutProps> = ({
         : parseInt(String(artistOverride.favoritesCount).replace(/,/g, ""), 10) || 0
       : undefined) ??
     artistFavoritesCount ??
-    (artistObj as any)?.followersCount ??
     0;
 
   const spiritCount =
@@ -159,14 +152,11 @@ const CardLayout: React.FC<CardLayoutProps> = ({
       ? String(artistOverride.spirit)
       : artistSpirit !== undefined
       ? String(artistSpirit)
-      : artistObj?.spirit
-      ? String(artistObj.spirit)
       : "0";
 
   const displayHandle =
     artistHandle ||
     artistOverride?.handle ||
-    (artistObj as any)?.handle ||
     `//${artistName.toUpperCase().replace(/\s+/g, "_")}`;
 
   const handleSaveToggle = async (e: React.MouseEvent) => {
@@ -251,10 +241,11 @@ const CardLayout: React.FC<CardLayoutProps> = ({
                 onDelete(postId);
               }}
               disabled={isDeleting}
-              className="p-1 rounded-lg bg-white/5 hover:bg-red-500/10 border border-white/5 hover:border-red-500/30 text-white/40 hover:text-red-400 transition-all hover:scale-105 active:scale-95 cursor-pointer disabled:opacity-40"
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center -mr-2 rounded-lg bg-white/5 hover:bg-red-500/10 border border-white/5 hover:border-red-500/30 text-white/40 hover:text-red-400 transition-all hover:scale-105 active:scale-95 cursor-pointer disabled:opacity-40 touch-target-44"
               title="Delete post"
+              aria-label="Delete post"
             >
-              <Trash2 className="w-3 h-3" />
+              <Trash2 className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
@@ -739,9 +730,6 @@ export const PostCard = memo<PostCardProps>(
             category: (post.framedWork as any).workType || (post.framedWork as any).category,
             image: post.framedWork.thumbnail,
           } as any)
-        : undefined) ||
-      (post.pinnedWorkId || post.framedWorkId
-        ? GRID_ITEMS.find((w: any) => String(w.id) === String(post.pinnedWorkId || post.framedWorkId))
         : undefined);
 
     const effectiveOriginal =
@@ -795,9 +783,6 @@ export const PostCard = memo<PostCardProps>(
                 }
               : undefined,
           } as any)
-        : undefined) ||
-      (post.pinnedRecommendationId || post.framedRecommendationId
-        ? MOCK_RECOMMENDATIONS.find((r: any) => String(r.id) === String(post.pinnedRecommendationId || post.framedRecommendationId))
         : undefined);
 
     const pinnedImage: string | undefined =

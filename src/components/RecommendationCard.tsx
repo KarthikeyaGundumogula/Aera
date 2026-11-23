@@ -25,6 +25,7 @@ import { formatRelativeTime } from "@/utils/time";
 import { useWorkNavigation } from "@/hooks/useWorkNavigation";
 import type { TheatreItem } from "../types/theatre";
 import { apiFetch } from "@/lib/api";
+import { CinematicToast } from "../features/shared/modals/CinematicToast";
 
 interface Props {
   rec: Recommendation;
@@ -65,10 +66,26 @@ export const RecommendationCard = memo(function RecommendationCard({
   }, [ledgerEntryId]);
 
   const [notesExpanded, setNotesExpanded] = useState(false);
-  const [boosted, setBoosted] = useState(false);
-  const [inLedger, setInLedger] = useState(false);
-  const [internalSaved, setInternalSaved] = useState(Boolean(propIsSaved));
+  const [boosted, setBoosted] = useState(Boolean(rec.isBoosted));
+  const [inLedger, setInLedger] = useState(Boolean(rec.inLedger));
+  const [internalSaved, setInternalSaved] = useState(Boolean(propIsSaved ?? rec.isSaved));
   const saved = propIsSaved !== undefined ? propIsSaved : internalSaved;
+  const [pinned, setPinned] = useState(Boolean(rec.isFramed));
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 3000);
+  };
+
+  useEffect(() => {
+    setBoosted(Boolean(rec.isBoosted));
+    setInLedger(Boolean(rec.inLedger));
+    setPinned(Boolean(rec.isFramed));
+    if (propIsSaved === undefined) {
+      setInternalSaved(Boolean(rec.isSaved));
+    }
+  }, [rec.id, rec.isBoosted, rec.inLedger, rec.isFramed, rec.isSaved, propIsSaved]);
 
   const handleToggleSave = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -81,19 +98,59 @@ export const RecommendationCard = memo(function RecommendationCard({
     try {
       const endpoint = nextSaved ? "/artists/save_recommendation" : "/artists/unsave_recommendation";
       const method = nextSaved ? "POST" : "DELETE";
-      await apiFetch(endpoint, {
+      const res = await apiFetch(endpoint, {
         method,
         body: JSON.stringify(rec.id),
       });
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => null);
+        setInternalSaved(!nextSaved);
+        showToast(
+          errJson?.message ||
+            (res.status === 401
+              ? "Sign in required to save recommendations"
+              : "Failed to update saved state")
+        );
+      }
     } catch (err) {
       console.warn("[RecommendationCard] Failed to toggle save recommendation:", err);
       setInternalSaved(!nextSaved);
+      showToast("Network error while saving recommendation");
     }
   };
+
+  const handleToggleBoost = async () => {
+    const nextBoosted = !boosted;
+    setBoosted(nextBoosted);
+    try {
+      const endpoint = nextBoosted
+        ? "/artists/boost_recommendation"
+        : "/artists/remove_recommendation_boost";
+      const method = nextBoosted ? "POST" : "DELETE";
+      const res = await apiFetch(endpoint, {
+        method,
+        body: JSON.stringify(rec.id),
+      });
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => null);
+        setBoosted(!nextBoosted);
+        showToast(
+          errJson?.message ||
+            (res.status === 401
+              ? "Sign in required to boost recommendations"
+              : "Failed to update boost")
+        );
+      }
+    } catch (err) {
+      console.warn("[RecommendationCard] Failed to toggle boost recommendation:", err);
+      setBoosted(!nextBoosted);
+      showToast("Network error while boosting recommendation");
+    }
+  };
+
   const [isArtistModalOpen, setIsArtistModalOpen] = useState(false);
   const [isQuoteModalOpen, setIsQuoteModalOpen] = useState(false);
   const [showTooltip, setShowTooltip] = useState(false);
-  const [pinned, setPinned] = useState(false);
   const [isScrolledToBottom, setIsScrolledToBottom] = useState(false);
 
   const textRef = useRef<HTMLParagraphElement>(null);
@@ -387,7 +444,7 @@ export const RecommendationCard = memo(function RecommendationCard({
                         handleNavigate(`/ledger/${ledgerEntryId}`);
                       }
                     }}
-                    className="flex items-center gap-1 text-[8.5px] font-black uppercase tracking-wider text-white/40 hover:text-amber-400 hover:bg-white/[0.06] px-1.5 py-0.5 rounded border border-white/10 transition-colors cursor-pointer"
+                    className="flex items-center gap-1 text-[8.5px] font-black uppercase tracking-wider text-white/40 hover:text-amber-400 hover:bg-white/[0.06] px-2 py-1 rounded border border-white/10 transition-colors cursor-pointer touch-target-44"
                     title="View Breakdown"
                   >
                     <BookOpen className="w-2.5 h-2.5 text-amber-500/70" />
@@ -473,11 +530,12 @@ export const RecommendationCard = memo(function RecommendationCard({
               >
                 {/* Artist Avatar */}
                 <button
-                  className="shrink-0 hover:opacity-80 transition-opacity focus:outline-none"
+                  className="shrink-0 hover:opacity-80 transition-opacity focus:outline-none touch-target-44 p-1 -m-1 cursor-pointer"
                   onClick={(e) => {
                     e.stopPropagation();
                     setIsArtistModalOpen(true);
                   }}
+                  aria-label="View artist profile"
                 >
                   <img
                     src={artist.profilePicture}
@@ -623,7 +681,7 @@ export const RecommendationCard = memo(function RecommendationCard({
 
                 {/* Save Action (Moved from bottom) */}
                 <button
-                  className="shrink-0 p-1 rounded-lg hover:bg-white/[0.04] w-7 h-7 mr-3 flex items-center justify-center transition-colors text-white/30 hover:text-white"
+                  className="shrink-0 p-1 rounded-lg hover:bg-white/[0.04] min-w-[36px] min-h-[36px] sm:w-7 sm:h-7 mr-2 flex items-center justify-center transition-colors text-white/30 hover:text-white touch-target-44 cursor-pointer"
                   onClick={handleToggleSave}
                   aria-label={saved ? "Saved" : "Save"}
                 >
@@ -643,8 +701,8 @@ export const RecommendationCard = memo(function RecommendationCard({
               >
                 {/* Primary Actions */}
                 <div className="flex items-center gap-2 sm:gap-3 flex-1">
-                  <BoostAction isActive={boosted} onClick={() => setBoosted(!boosted)} variant="viewer" className="!h-7 sm:!h-[30px] flex-1 justify-center rounded-lg" />
-                  <LedgerAction isActive={inLedger} onClick={() => setInLedger(!inLedger)} variant="viewer" className="!h-7 sm:!h-[30px] flex-1 justify-center rounded-lg" />
+                  <BoostAction isActive={boosted} onClick={handleToggleBoost} variant="viewer" className="!h-8 sm:!h-[30px] flex-1 justify-center rounded-lg touch-target-44" />
+                  <LedgerAction isActive={inLedger} onClick={() => setInLedger(!inLedger)} variant="viewer" className="!h-8 sm:!h-[30px] flex-1 justify-center rounded-lg touch-target-44" />
                 </div>
 
                 {/* Secondary Action */}
@@ -657,19 +715,31 @@ export const RecommendationCard = memo(function RecommendationCard({
                       setPinned(next);
                       if (next) {
                         try {
-                          await apiFetch("/artists/new/wall_post", {
+                          const res = await apiFetch("/artists/new/wall_post", {
                             method: "POST",
                             body: JSON.stringify({ recommendation_id: rec.id }),
                           });
+                          if (!res.ok) {
+                            const errJson = await res.json().catch(() => null);
+                            setPinned(false);
+                            showToast(
+                              errJson?.message ||
+                                (res.status === 401
+                                  ? "Sign in required to frame recommendations"
+                                  : "Failed to frame recommendation")
+                            );
+                          }
                         } catch (e) {
                           console.warn("[RecommendationCard] frame wall_post error:", e);
+                          setPinned(false);
+                          showToast("Network error while framing recommendation");
                         }
                       }
                     }} 
                     onQuote={() => setIsQuoteModalOpen(true)}
                     variant="viewer" 
                     iconOnly
-                    className="!w-7 !h-7 sm:!w-[30px] sm:!h-[30px] flex items-center justify-center !px-0 rounded-lg" 
+                    className="!w-8 !h-8 sm:!w-[30px] sm:!h-[30px] flex items-center justify-center !px-0 rounded-lg touch-target-44" 
                   />
                 </div>
               </div>
@@ -713,6 +783,8 @@ export const RecommendationCard = memo(function RecommendationCard({
           />
         )}
       </AnimatePresence>
+
+      {toastMsg && <CinematicToast message={toastMsg} />}
     </div>
   );
 });

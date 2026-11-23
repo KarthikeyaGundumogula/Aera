@@ -1,3 +1,27 @@
+/**
+ * @fileoverview useLongPress — A React hook that detects long-press gestures on
+ *              touch devices or mouse events. It provides handler callbacks that
+ *      distinguish between a long-press action and a regular click, preventing
+ *      unwanted click behavior when the user intentionally holds their finger down.
+ *
+ * @module hooks/useLongPress
+ *
+ * @why Centralizes long-press detection logic so it can be reused across buttons,
+ *      cards, or any interactive element that needs a different action on hold
+ *      vs. tap. Without this hook, each component would need its own timeout and
+ *      state management to avoid the "click-after-hold" problem.
+ *
+ * @how The hook sets a `setTimeout` with a configurable `delay` (default 400ms).
+ *      If the user releases before the timeout, `onClick` fires (with a small
+ *      tolerance to avoid firing on scroll). If the user holds past the timeout,
+ *      `onLongPress` fires. Movement thresholds (`dx < 10`, `dy < 10`) prevent
+ *      click from firing during intentional scroll/hold.
+ *
+ * @connections Used by interactive UI components that need to differentiate
+ *      between tap and long-press. The returned `onPointerDown`, `onPointerUp`,
+ *      `onPointerLeave`, `onPointerCancel`, and `onContextMenu` handlers should
+ *      be spread onto the target element's event listeners.
+ */
 import { useCallback, useRef } from "react";
 
 interface UseLongPressOptions {

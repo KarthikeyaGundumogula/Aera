@@ -212,10 +212,7 @@ export default function StudioPage() {
         const res = await apiFetch(`/sets/delete/discussion_post/${deleteTarget.id}`, {
           method: "DELETE",
         }).catch(() => null);
-        const resFallback = !res?.ok
-          ? await apiFetch(`/sets/delete/discussion/${deleteTarget.id}`, { method: "DELETE" }).catch(() => null)
-          : res;
-        if (res?.ok || resFallback?.ok) {
+        if (res?.ok) {
           setDiscussions((prev) => prev.filter((d) => d.id !== deleteTarget.id));
         }
       } else if (deleteTarget.type === "recommendation") {

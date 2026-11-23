@@ -5,14 +5,14 @@ export function MobileNavBar() {
   const location = useLocation();
 
   const getNavItemClassName = (active: boolean) =>
-    `flex min-w-0 flex-col items-center justify-center rounded-2xl px-2 py-3 text-[9px] font-bold uppercase tracking-[0.2em] transition-all ${
+    `flex min-w-0 flex-col items-center justify-center rounded-2xl px-2 py-3 text-[9px] font-bold uppercase tracking-[0.2em] transition-all min-h-[44px] touch-manipulation cursor-pointer ${
       active
         ? "bg-white text-black shadow-[0_10px_30px_rgba(255,255,255,0.08)]"
-        : "text-white/45 hover:text-white"
+        : "text-white/45 hover:text-white active:text-white"
     }`;
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-white/5 bg-surface-deep px-4 py-4">
+    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-white/10 bg-surface-deep/90 backdrop-blur-xl px-3 sm:px-4 pt-2.5 pb-[calc(0.6rem+env(safe-area-inset-bottom,0px))] shadow-[0_-8px_30px_rgba(0,0,0,0.5)]">
       <div className="grid grid-cols-5 gap-1">
         <button
           onClick={() => navigate("/center")}

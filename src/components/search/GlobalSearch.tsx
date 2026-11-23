@@ -78,10 +78,11 @@ export function GlobalSearch() {
 
   return (
     <>
-      {/* Trigger Button (The original magnifying glass) */}
+      {/* Trigger Button (The original magnifying glass, Apple HIG 44px compliant) */}
       <button 
         onClick={() => setIsOpen(true)} 
-        className="text-white/60 hover:text-white transition-colors"
+        className="min-w-[44px] min-h-[44px] flex items-center justify-center text-white/60 hover:text-white transition-colors cursor-pointer touch-target-44"
+        aria-label="Search"
       >
         <Search className="w-5 h-5" />
       </button>
@@ -108,7 +109,7 @@ export function GlobalSearch() {
                     onChange={(e) => setQuery(e.target.value)}
                     onKeyDown={handleKeyDown}
                     placeholder="Search films, artists, or sets..."
-                    className="bg-transparent border-none outline-none text-sm font-medium text-white placeholder:text-white/30 w-full"
+                    className="bg-transparent border-none outline-none text-base md:text-sm font-medium text-white placeholder:text-white/30 w-full"
                   />
                   {query.length > 0 && (
                     <button 
@@ -116,18 +117,20 @@ export function GlobalSearch() {
                         setQuery('');
                         inputRef.current?.focus();
                       }}
-                      className="text-white/40 hover:text-white shrink-0 p-1"
+                      className="text-white/40 hover:text-white shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center -mr-2 cursor-pointer touch-target-44"
+                      aria-label="Clear search"
                     >
                       <X className="w-4 h-4" />
                     </button>
                   )}
                 </div>
                 <button 
-                onClick={handleClose}
-                className="text-white/60 hover:text-white shrink-0 p-2 ml-2 rounded-xl hover:bg-white/5 transition-colors"
-              >
-                <X className="w-6 h-6" strokeWidth={1.5} />
-              </button>
+                  onClick={handleClose}
+                  className="text-white/60 hover:text-white shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center ml-2 rounded-xl hover:bg-white/5 transition-colors cursor-pointer touch-target-44"
+                  aria-label="Close search"
+                >
+                  <X className="w-6 h-6" strokeWidth={1.5} />
+                </button>
               </div>
 
               {/* Results Body */}

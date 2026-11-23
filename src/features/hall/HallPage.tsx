@@ -26,13 +26,6 @@ export default function HallPage() {
 
   const festivalsRef = useRef<HTMLElement>(null);
 
-  // ── Works & Originals ────────────────────────────────────────────────
-  const favoritedWorks = useMemo(() => [], []);
-  const favoritedOriginals = useMemo(() => [], []);
-
-  // ── Ledger ────────────────────────────────────────────────────────────────
-  const ledgerItems = useMemo(() => [], []);
-
   // ── Festivals ─────────────────────────────────────────────────────────────
   const [memberFestivals, setMemberFestivals] = useState<Festival[]>([]);
 
@@ -115,7 +108,7 @@ export default function HallPage() {
             />
             <button
               onClick={() => navigate("/sets")}
-              className="flex items-center gap-1 text-[9px] font-black uppercase tracking-widest text-white/25 hover:text-white/60 transition-colors"
+              className="min-h-[44px] flex items-center gap-1 px-1 text-[9px] font-black uppercase tracking-widest text-white/25 hover:text-white/60 transition-colors touch-target-44 cursor-pointer"
             >
               All Sets <ChevronRight className="w-3 h-3" />
             </button>
@@ -193,24 +186,6 @@ export default function HallPage() {
         >
           <YoutubeReleasesSection />
         </motion.section>
-
-
-
-        {/* Empty state */}
-        {!favoritedWorks.length &&
-          !ledgerItems.length &&
-          !memberFestivals.length &&
-          !memberDiscussions.length && (
-            <div className="flex flex-col items-center justify-center py-40 px-6 text-center">
-              <p className="text-[10px] font-black uppercase tracking-[0.4em] text-white/15 mb-3">
-                Your hall is empty
-              </p>
-              <p className="text-[11px] text-white/15 font-mono max-w-xs leading-relaxed">
-                Favorite Originals, join Sets, and fill your Ledger to unlock
-                your curation.
-              </p>
-            </div>
-          )}
       </main>
     </div>
   );

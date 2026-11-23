@@ -27,7 +27,25 @@ import type { TheatreItem, Original } from "../../types";
 import type { WallPost } from "../../types/wall";
 import { DEFAULT_AVATAR_PLACEHOLDER } from "@/constants/placeholders";
 
-
+/**
+ * @fileoverview ProfilePage — The main dynamic page displaying a user's public
+ *              profile, including Theatre works, Wall Feed, and Library Originals.
+ *
+ * @module features/profile/ProfilePage
+ *
+ * @why Centralizes all profile data aggregation (Theatre, Wall, Originals) from
+ *      multiple backend endpoints, allowing a unified, cross-tabbed user experience.
+ *
+ * @how Fetches profile details, works, wall posts, and originals based on the
+ *      `profileId` from URL params. Uses tab navigation (THEATRE, WALL, LIBRARY)
+ *      to switch views, loading data lazily per tab. Implements visual effects
+ *      like scroll-triggered header transitions and a 'focus' orb element for
+ *      the active tab.
+ *
+ * @connections Consumes useAuth from context/AuthContext, apiFetch from @/lib/api,
+ *      and UI components like ProfileHero, UnifiedTheatre, WallFeed, OriginalPosterCard,
+ *      LibraryItemSheet, etc.
+ */
 /**
  * Maps a TARS WallPostItem (GET /profiles/{id}/wall) to the frontend WallPost type.
  * Infers the post type from which optional pin field is present.

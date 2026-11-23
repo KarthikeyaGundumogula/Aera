@@ -39,7 +39,7 @@ export default function LoginPage() {
 
 
   return (
-    <div className="relative min-h-screen bg-surface-deep text-white overflow-x-hidden font-sans selection:bg-white selection:text-black">
+    <div className="relative min-h-screen bg-surface-deep text-white overflow-y-auto overflow-x-hidden font-sans selection:bg-white selection:text-black">
       {/* ─── Cinematic Background Layer ─────────────────────────────── */}
       <div
         className="fixed inset-0 z-0 overflow-hidden pointer-events-none"
@@ -49,7 +49,7 @@ export default function LoginPage() {
         <div className="absolute bottom-[-10%] left-[-5%] w-[40%] h-[40%] bg-white/[0.02] blur-[120px] rounded-xl" />
       </div>
 
-      <div className="relative z-10 max-w-lg mx-auto px-6 pt-12 pb-32 flex flex-col min-h-screen">
+      <div className="relative z-10 max-w-lg mx-auto px-6 pt-12 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] flex flex-col min-h-screen">
         {/* Exit Action */}
         <motion.button
           initial={{ opacity: 0 }}
@@ -117,7 +117,7 @@ export default function LoginPage() {
                     onChange={(e) =>
                       setFormData((p) => ({ ...p, username: e.target.value.toLowerCase() }))
                     }
-                    className="w-full bg-white/5 border border-white/10 rounded-2xl py-5 pl-14 pr-6 text-sm font-bold uppercase tracking-widest focus:border-white focus:ring-1 focus:ring-white/20 outline-none transition-all placeholder:text-white/10"
+                    className="w-full bg-white/5 border border-white/10 rounded-2xl py-5 pl-14 pr-6 text-base md:text-sm font-bold uppercase tracking-widest focus:border-white focus:ring-1 focus:ring-white/20 outline-none transition-all placeholder:text-white/10"
                     id="login-username"
                   />
                 </div>
@@ -132,7 +132,7 @@ export default function LoginPage() {
                     onChange={(e) =>
                       setFormData((p) => ({ ...p, password: e.target.value }))
                     }
-                    className="w-full bg-white/5 border border-white/10 rounded-2xl py-5 pl-14 pr-6 text-sm font-bold uppercase tracking-widest focus:border-white focus:ring-1 focus:ring-white/20 outline-none transition-all placeholder:text-white/10"
+                    className="w-full bg-white/5 border border-white/10 rounded-2xl py-5 pl-14 pr-6 text-base md:text-sm font-bold uppercase tracking-widest focus:border-white focus:ring-1 focus:ring-white/20 outline-none transition-all placeholder:text-white/10"
                     id="login-password"
                   />
                 </div>

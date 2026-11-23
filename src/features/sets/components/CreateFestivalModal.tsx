@@ -5,6 +5,25 @@ import { ModalWrapper } from "../../shared/modals/ModalWrapper";
 import { ProfileTile } from "../../../components/ProfileTile";
 import { useSetMemberSearch, SetMember } from "../hooks/useSetMemberSearch";
 
+/**
+ * @fileoverview CreateFestivalModal — A modal component for gathering all necessary
+ *              data (title, description, dates, cover image, panelists) to create
+ *              a new festival within a set context.
+ *
+ * @module features/sets/components/CreateFestivalModal
+ *
+ * @why Centralizes the complex form state and submission logic for festival creation,
+ *      ensuring all required data points (including date parsing and member selection)
+ *      are collected before calling the backend API.
+ *
+ * @how Opens as a modal wrapped in ModalWrapper. Manages form state via useState.
+ *      Uses useSetMemberSearch hook to populate searchable set members. On submit,
+ *      it formats dates and calls the `onCreate` callback with structured festival data.
+ *
+ * @connections Consumes useSetMemberSearch from ../hooks/useSetMemberSearch,
+ *      ProfileTile from ../../../components/ProfileTile, ModalWrapper from ../../shared/modals/ModalWrapper,
+ *      and UI components from lucide-react.
+ */
 interface CreateFestivalModalProps {
   setId: string;
   isOpen: boolean;

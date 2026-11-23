@@ -105,10 +105,12 @@ export function LibraryItemSheet({ originalId, profileId, libraryEntryId, origin
       return;
     }
 
-    apiFetch(`/library/${targetId}/status`, {
-      method: "PATCH",
+    const apiStatus = "WANT_TO_WATCH";
+
+    apiFetch(`/library/${targetId}/update`, {
+      method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: newStatus }),
+      body: JSON.stringify({ status: apiStatus }),
     }).catch(console.error);
   };
 

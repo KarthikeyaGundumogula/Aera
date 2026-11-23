@@ -12,20 +12,23 @@ import { SetsGrid } from './components/SetsGrid';
 import { CreateSetModal } from './components/CreateSetModal';
 
 /**
- * SetsPage — The /sets route.
+ * @fileoverview SetsPage — The /sets route displaying festival stage and set registry.
  *
- * Page Architecture:
- * ┌─────────────────────────────────────────────────────────────┐
- * │ Sticky Header: Logo + Back + "Sets" wordmark               │
- * ├─────────────────────────────────────────────────────────────┤
- * │ Zone A — Festival Stage                                     │
- * │   FestivalStage: app-native horizontal snap scroll         │
- * ├─────────────────────────────────────────────────────────────┤
- * │ Zone B — Set Registry                                       │
- * │   SetsGrid: minimal 1/2-col app feed                        │
- * └─────────────────────────────────────────────────────────────┘
+ * @module features/sets/SetsPage
  *
- * Design: Dark Luxury / Editorial. Consistent with OriginalPage conventions.
+ * @why Consolidates the festival stage (horizontal snap scroll) and the set registry
+ *      (grid-based set list) into a single dark luxury editorial page. This mirrors
+ *      the layout conventions of OriginalPage, providing a consistent visual hierarchy
+ *      across the application's core domain areas.
+ *
+ * @how Renders two distinct zones: Zone A contains the FestivalStage component for
+ *      horizontal navigation of featured sets, and Zone B contains the SetsGrid component
+ *      for list browsing. A CreateSetModal is shown conditionally when the user triggers
+ *      create-set flow from the grid header.
+ *
+ * @connections Consumes {@link FestivalStage}, {@link SetsGrid}, and {@link CreateSetModal}
+ *      from ./components. Uses navigation hooks from react-router-dom and internal state
+ *      for modal management.
  */
 export function SetsPage() {
   const navigate = useNavigate();

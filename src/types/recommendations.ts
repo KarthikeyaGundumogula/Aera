@@ -1,3 +1,10 @@
+/**
+ * Canonical Recommendation DTO matching `tars::models::response::library_response::RecommendationFeedItem`.
+ *
+ * Returned inside `{ success: true, data: Recommendation }` by
+ * `GET /library/recommendations/{resource_id}` and inside `{ success: true, data: Recommendation[] }`
+ * by `GET /library/recommendations` and `GET /artists/saved_recommendations`.
+ */
 export interface Recommendation {
   id: string;
   artist: {
@@ -37,4 +44,8 @@ export interface Recommendation {
   ledgerEntryId?: string;
   peakSnapshot?: number;
   currentPeakScore?: number;
+  isSaved?: boolean;
+  isBoosted?: boolean;
+  isFramed?: boolean;
+  inLedger?: boolean;
 }

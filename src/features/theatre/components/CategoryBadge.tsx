@@ -1,3 +1,22 @@
+/**
+ * @fileoverview CategoryBadge — Renders the correct category badge (Video /
+ * Poster / Script) based on the item's work kind and the requested size variant.
+ *
+ * @module features/theatre/components/CategoryBadge
+ *
+ * @why Category badges provide immediate visual context about the media type
+ *      (Edit, Poster, Storyboard) next to each work in the theatre view. Using
+ *      distinct visual styles (desktop, mobile, feed) ensures consistency across
+ *      different UI layouts.
+ *
+ * @how It receives a TheatreItem and a variant ("desktop", "mobile", "feed"), then
+ *      delegates rendering to the appropriate inner component (VideoBadge*, PosterBadge*,
+ *      StoryboardBadge*) using predicate checks (isEditWork, isPosterWork, isStoryboardWork).
+ *
+ * @connections Consumes TheatreItem (src/types/theatre.ts) and predicate functions
+ *      (isEditWork, isPosterWork, isStoryboardWork from features/shared/work/types).
+ *      Renders Tooltip, motion.div (Framer Motion), and icon components.
+ */
 import { motion } from "motion/react";
 import { memo } from "react";
 import { EditsIcon, PostersIcon, ScriptsIcon } from "../../../components/icons/AppIcons";

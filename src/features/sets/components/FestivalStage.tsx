@@ -4,6 +4,22 @@ import { Activity, ArrowRight } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { PosterImage } from "../../../components/PosterImage";
 
+/**
+ * @fileoverview FestivalStage — Displays a horizontally scrollable list of
+ *              currently 'LIVE' or 'UPCOMING' festivals within a set.
+ *
+ * @module features/sets/components/FestivalStage
+ *
+ * @why Provides a prominent, dynamic section to surface immediate and near-future
+ *      events to set members, driving engagement with active content.
+ *
+ * @how Fetches all festivals from the API upon mount (`/festivals`). Filters results
+ *      to include only statuses "LIVE" or "UPCOMING". Renders them in a responsive,
+ *      snapping, horizontal scroll container, linking each card to its detail page.
+ *
+ * @connections Consumes PosterImage from ../../components/PosterImage,
+ *      apiFetch from @/lib/api, and navigates using useNavigate.
+ */
 export const FestivalStage = memo(function FestivalStage() {
   const navigate = useNavigate();
   const [activeFestivals, setActiveFestivals] = useState<any[]>([]);

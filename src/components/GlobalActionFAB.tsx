@@ -278,7 +278,7 @@ export function GlobalActionFAB() {
 
       {/* Main FAB Wrapper */}
       <motion.div
-        className="fixed bottom-28 right-5 md:bottom-12 md:right-12 w-14 h-14 z-[100] touch-none origin-center"
+        className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] right-5 md:bottom-12 md:right-12 w-14 h-14 z-[100] touch-none origin-center"
         animate={{
           scale: isVisible ? 1 : 0,
           opacity: isVisible ? 1 : 0,

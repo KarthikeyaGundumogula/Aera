@@ -4,6 +4,23 @@ import { useNavigate } from 'react-router-dom';
 import { Sparkles, ArrowRight, Users, Globe, Film } from 'lucide-react';
 import type { Set } from '../../../types';
 
+/**
+ * @fileoverview SetCard — A typographic, minimalist, and interactive canvas
+ *              card representing a single Set community within the set listing page.
+ *
+ * @module features/sets/components/SetCard
+ *
+ * @why Provides a consistent, high-impact visual representation of a set,
+ *      prioritizing the title typography and accent color over detailed info
+ *      in the initial view. Allows expansion for secondary details.
+ *
+ * @how Renders a fixed-aspect ratio SVG typography canvas using the set's accent
+ *      color. Clicking the card toggles an expanded panel showing description
+ *      and detailed stats. Uses motion/react for staggered, smooth entry animations.
+ *
+ * @connections Consumes Set type from ../../types, uses useNavigate for navigation,
+ *      and relies on lucide-react icons (Sparkles, ArrowRight, etc.) and Tailwind CSS.
+ */
 interface SetCardProps {
   set: Set;
   index: number;

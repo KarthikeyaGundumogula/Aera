@@ -163,7 +163,7 @@ export function CreateRecommendationModal({
             role="dialog"
             aria-modal="true"
             aria-label="New Recommendation"
-            className="fixed inset-0 z-[210] flex items-center justify-center px-4"
+            className="fixed inset-0 z-[210] flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -173,13 +173,13 @@ export function CreateRecommendationModal({
             <button
               onClick={onClose}
               aria-label="Close"
-              className="absolute top-6 right-6 sm:top-8 sm:right-8 z-50 p-2 rounded-xl bg-black/20 backdrop-blur-md border border-white/10 text-white/60 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-none"
+              className="absolute top-4 right-4 sm:top-8 sm:right-8 z-50 min-w-[44px] min-h-[44px] flex items-center justify-center p-2 rounded-xl bg-black/40 backdrop-blur-md border border-white/10 text-white/60 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-none touch-target-44 cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
 
             <motion.div
-              className="relative w-full max-w-[540px] overflow-hidden rounded-2xl bg-[#060504] border border-white/[0.06] shadow-[0_40px_100px_rgba(0,0,0,0.9)]"
+              className="relative w-full max-w-[540px] my-auto max-h-[calc(100dvh-2rem)] flex flex-col overflow-y-auto no-scrollbar rounded-2xl bg-[#060504] border border-white/[0.06] shadow-[0_40px_100px_rgba(0,0,0,0.9)]"
               initial={{ scale: 0.96, y: 20, clipPath: "inset(6% 0% 6% 0% round 16px)" }}
               animate={{ scale: 1, y: 0, clipPath: "inset(0% 0% 0% 0% round 16px)" }}
               exit={{ scale: 0.95, y: 12, opacity: 0, clipPath: "inset(5% 0% 5% 0% round 16px)" }}

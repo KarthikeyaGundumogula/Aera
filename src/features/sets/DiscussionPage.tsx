@@ -10,6 +10,30 @@ import { useAuth } from "../../context/AuthContext";
 import { ConfirmDeleteModal } from "../shared/modals/ConfirmDeleteModal";
 import type { OriginalArtist } from "../../types";
 
+/**
+ * @fileoverview DiscussionPage — The main discussion detail page for a set,
+ *              including parent post details, inline replies, child replies,
+ *              and paginated top-level comments.
+ *
+ * @module features/sets/DiscussionPage
+ *
+ * @why Provides a comprehensive view of a single discussion thread within a set,
+ *      handling parent/post fetching, inline reply submission, child reply rendering,
+ *      and pagination of top-level comments. Centralizes all discussion-related API calls
+ *      and state management in one component.
+ *
+ * @how Manages four stages: (1) Fetch Parent Discussion Post Details via /sets/{id}/discussions/{id},
+ *      (2) Fallback to /thoughts discovery, (3) Fallback 2 via /sets/{routeSetId}/discussions,
+ *      (4) Load Top-Level Comments via /sets/{effectiveSetId}/discussions/{discussionId}/comments?
+ *      with pagination. Also handles root-level comment creation, deletion, and
+ *      inline reply posting. Renders ArtistName buttons, RichText, ReplyForm, CommentNode,
+ *      and confirmation modals.
+ *
+ * @connections Consumes useAuth from context/AuthContext, apiFetch from @/lib/api,
+ *      mapBackendWorkToTheatreItem utility, and UI components like ArtistName,
+ *      RichText, ReplyForm, CommentNode, ConfirmDeleteModal, etc.
+ */
+
 export interface DiscussionCommentItem {
   id: string;
   discussionPostId: string;
@@ -482,18 +506,8 @@ export function DiscussionPage() {
     if (!discussionId) return;
     setIsDeletingPost(true);
     try {
-      let deleted = false;
       if (isUuid(discussionId)) {
-        const res1 = await apiFetch(`/sets/delete/discussion/${discussionId}`, { method: "DELETE" }).catch(() => null);
-        if (res1?.ok) deleted = true;
-      }
-      if (!deleted && effectiveSetId) {
-        const res2 = await apiFetch(`/sets/${effectiveSetId}/discussions/${discussionId}`, { method: "DELETE" }).catch(() => null);
-        if (res2?.ok) deleted = true;
-      }
-      if (!deleted && effectiveSetId) {
-        const res3 = await apiFetch(`/sets/${effectiveSetId}/delete/discussion/${discussionId}`, { method: "DELETE" }).catch(() => null);
-        if (res3?.ok) deleted = true;
+        await apiFetch(`/sets/delete/discussion_post/${discussionId}`, { method: "DELETE" });
       }
       navigate(effectiveSetId ? `/sets/${effectiveSetId}` : "/sets", { replace: true });
     } catch (err) {

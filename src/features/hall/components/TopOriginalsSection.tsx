@@ -14,30 +14,8 @@ interface CastCrewProfile {
   role: "maker" | "star";
 }
 
-const FALLBACK_MAKERS = [
-  { originalId: "rrr-original", titleMatch: "rrr", actorName: "S. S. Rajamouli", imageUrl: "https://images.unsplash.com/photo-1552374196-c4e7ffc6e126?q=80&w=800&auto=format&fit=crop" },
-  { originalId: "vikram-original", titleMatch: "vikram", actorName: "Lokesh Kanagaraj", imageUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=800&auto=format&fit=crop" },
-  { originalId: "kgf-original", titleMatch: "kgf", actorName: "Prashanth Neel", imageUrl: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=800&auto=format&fit=crop" },
-  { originalId: "baahubali-original", titleMatch: "baahubali", actorName: "S. S. Rajamouli", imageUrl: "https://images.unsplash.com/photo-1552374196-c4e7ffc6e126?q=80&w=800&auto=format&fit=crop" },
-  { originalId: "og-original", titleMatch: "og", actorName: "Sujeeth", imageUrl: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?q=80&w=800&auto=format&fit=crop" },
-];
-
-const FALLBACK_STARS = [
-  { originalId: "og-original", titleMatch: "og", actorName: "Pawan Kalyan", imageUrl: "/stars/pawan-kalyan.jpeg" },
-  { originalId: "rrr-original", titleMatch: "rrr", actorName: "Ram Charan", imageUrl: "/stars/ram-charan.jpg" },
-  { originalId: "rrr-original", titleMatch: "rrr", actorName: "Jr. NTR", imageUrl: "/stars/jr_ntr.jpg" },
-  { originalId: "rrr-original", titleMatch: "rrr", actorName: "Alia Bhatt", imageUrl: "https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?q=80&w=800&auto=format&fit=crop" },
-  { originalId: "kgf-original", titleMatch: "kgf", actorName: "Yash", imageUrl: "/stars/yash.jpg" },
-  { originalId: "baahubali-original", titleMatch: "baahubali", actorName: "Prabhas", imageUrl: "/stars/prabhas.jpeg" },
-  { originalId: "vikram-original", titleMatch: "vikram", actorName: "Kamal Haasan", imageUrl: "https://images.unsplash.com/photo-1507591064344-4c6ce005b128?q=80&w=800&auto=format&fit=crop" },
-  { originalId: "vikram-original", titleMatch: "vikram", actorName: "Vijay Sethupathi", imageUrl: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?q=80&w=800&auto=format&fit=crop" },
-  { originalId: "vikram-original", titleMatch: "vikram", actorName: "Fahadh Faasil", imageUrl: "https://images.unsplash.com/photo-1552374196-c4e7ffc6e126?q=80&w=800&auto=format&fit=crop" },
-];
-
 function getCastCrewProfiles(orig: any): CastCrewProfile[] {
-  const normTitle = (orig.title || "").toLowerCase();
-
-  // 1. Resolve 1 Maker
+  // 1. Resolve 1 Maker directly from live DB roles or director field
   let maker: CastCrewProfile | null = null;
 
   if (Array.isArray(orig.makers) && orig.makers.length > 0) {
@@ -57,22 +35,6 @@ function getCastCrewProfiles(orig: any): CastCrewProfile[] {
     }
   }
 
-  if (!maker) {
-    const fallbackM = FALLBACK_MAKERS.find(
-      (m) =>
-        m.originalId === orig.id ||
-        (m.titleMatch && normTitle.includes(m.titleMatch)) ||
-        (orig.director && m.actorName.toLowerCase() === String(orig.director).toLowerCase())
-    );
-    if (fallbackM) {
-      maker = {
-        actorName: fallbackM.actorName,
-        imageUrl: fallbackM.imageUrl,
-        role: "maker",
-      };
-    }
-  }
-
   if (!maker && orig.director && typeof orig.director === "string" && orig.director.trim()) {
     const directorName = orig.director.trim();
     maker = {
@@ -82,7 +44,7 @@ function getCastCrewProfiles(orig: any): CastCrewProfile[] {
     };
   }
 
-  // 2. Resolve up to 2 Stars
+  // 2. Resolve up to 2 Stars from live DB roles or castPreview projection
   const stars: CastCrewProfile[] = [];
 
   if (Array.isArray(orig.stars) && orig.stars.length > 0) {
@@ -104,25 +66,6 @@ function getCastCrewProfiles(orig: any): CastCrewProfile[] {
     }
   }
 
-  if (stars.length < 2) {
-    const fallbackStars = FALLBACK_STARS.filter(
-      (s) => s.originalId === orig.id || (s.titleMatch && normTitle.includes(s.titleMatch))
-    );
-    for (const fs of fallbackStars) {
-      if (stars.length >= 2) break;
-      if (
-        !stars.some((existing) => existing.actorName.toLowerCase() === fs.actorName.toLowerCase()) &&
-        (!maker || maker.actorName.toLowerCase() !== fs.actorName.toLowerCase())
-      ) {
-        stars.push({
-          actorName: fs.actorName,
-          imageUrl: fs.imageUrl,
-          role: "star",
-        });
-      }
-    }
-  }
-
   if (stars.length < 2 && orig.castPreview && typeof orig.castPreview === "string") {
     const parsedNames = orig.castPreview
       .split(/[•·,]/)
@@ -134,14 +77,9 @@ function getCastCrewProfiles(orig: any): CastCrewProfile[] {
         !stars.some((existing) => existing.actorName.toLowerCase() === name.toLowerCase()) &&
         (!maker || maker.actorName.toLowerCase() !== name.toLowerCase())
       ) {
-        const matchKnown = FALLBACK_STARS.find(
-          (s) => s.actorName.toLowerCase() === name.toLowerCase()
-        );
         stars.push({
           actorName: name,
-          imageUrl:
-            matchKnown?.imageUrl ||
-            `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=18181b&color=ffffff&bold=true`,
+          imageUrl: `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=18181b&color=ffffff&bold=true`,
           role: "star",
         });
       }

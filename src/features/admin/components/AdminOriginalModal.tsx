@@ -401,7 +401,7 @@ export function AdminOriginalModal({ onSuccess }: AdminOriginalModalProps) {
             {message.type === "success" ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
             <span>{message.text}</span>
           </div>
-          <button onClick={() => setMessage(null)} className="p-1 hover:opacity-75">
+          <button onClick={() => setMessage(null)} className="min-w-[44px] min-h-[44px] flex items-center justify-center p-1 hover:opacity-75 touch-target-44 cursor-pointer">
             <X className="w-3.5 h-3.5" />
           </button>
         </div>

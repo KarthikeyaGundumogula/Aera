@@ -1,3 +1,21 @@
+/**
+ * @fileoverview useHeaderVisibility — Manages header visibility via scroll and
+ * mouse interactions.
+ *
+ * @module features/theatre/hooks/useHeaderVisibility
+ *
+ * @why The header should auto-hide when the user scrolls down or moves the mouse
+ *      away from the top, improving screen real estate for content viewing. It also
+ *      shows when scrolling up or returning to the top, preserving the UI's
+ *      accessibility.
+ *
+ * @how It listens to window scroll events and mouse movements. The header visibility
+ *      is based on scroll direction (dy) and vertical position (clientY < 60). Returns
+ *      state flags and a callback for integration with scroll components.
+ *
+ * @connections Consumed by UnifiedTheatre to control the sticky header; by MobileCanvas
+ *      to control the top nav; and by DesktopCanvas to control the desktop header.
+ */
 import { useState, useEffect, useRef, useCallback } from "react";
 
 /**

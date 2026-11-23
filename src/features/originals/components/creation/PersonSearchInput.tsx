@@ -49,11 +49,19 @@ export function PersonSearchInput({
       setProfiles([]);
       return;
     }
-    apiFetch(`/profiles?query=${encodeURIComponent(query)}`)
+    apiFetch(`/search?q=${encodeURIComponent(query)}&category=artists`)
       .then(async (res) => {
         if (res.ok) {
           const json = await res.json();
-          setProfiles(json.data ?? []);
+          const artistHits: any[] = json.artists ?? [];
+          const mapped: ProfileEntry[] = artistHits.map((a) => ({
+            id: a.id,
+            name: a.stageName || a.userName,
+            profilePicture: a.profilePicture,
+            tagline: a.tagLine,
+            profileType: type,
+          }));
+          setProfiles(mapped);
         }
       })
       .catch((err) => {

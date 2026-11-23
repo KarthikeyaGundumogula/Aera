@@ -161,7 +161,7 @@ export function QuoteModal({ isOpen, onClose, item, renderTop, onQuoteSubmit }: 
             <button
               onClick={onClose}
               aria-label="Close"
-              className="absolute top-6 right-6 sm:top-8 sm:right-8 z-50 p-2 rounded-xl bg-black/20 backdrop-blur-md border border-white/10 text-white/60 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-none"
+              className="absolute top-6 right-6 sm:top-8 sm:right-8 z-50 min-w-[44px] min-h-[44px] flex items-center justify-center p-2 rounded-xl bg-black/20 backdrop-blur-md border border-white/10 text-white/60 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-none touch-target-44 cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>

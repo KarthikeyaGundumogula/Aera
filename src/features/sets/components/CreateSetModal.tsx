@@ -6,6 +6,25 @@ import { CinematicColorPicker } from '../../../components/CinematicColorPicker';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '../../../context/AuthContext';
 
+/**
+ * @fileoverview CreateSetModal — A modal component for an Organizer to define
+ *              a new Set community by providing essential metadata (Title,
+ *              Statement, Description, Accent Color).
+ *
+ * @module features/sets/components/CreateSetModal
+ *
+ * @why Enforces role-based access (Organizer/Admin) for set creation. Collects
+ *      all foundational metadata needed for a set, including the theming
+ *      color used across related components (e.g., SetCard).
+ *
+ * @how Opens as a modal. Reads current user role via useAuth. Submits data to
+ *      POST /sets/new. Uses CinematicColorPicker for theme selection and displays
+ *      a visual preview (SVG based on title/statement) using the chosen color.
+ *
+ * @connections Consumes useAuth from context/AuthContext, apiFetch from @/lib/api,
+ *      CinematicColorPicker from ../../components/CinematicColorPicker, and UI components
+ *      from lucide-react.
+ */
 interface CreateSetModalProps {
   isOpen: boolean;
   onClose: () => void;

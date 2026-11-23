@@ -4,6 +4,22 @@ import { X, Save } from 'lucide-react';
 import { Set } from '../../../types';
 import { ModalWrapper } from '../../shared/modals/ModalWrapper';
 
+/**
+ * @fileoverview UpdateSetModal — A modal interface for authorized users
+ *              to modify the core metadata (title, description, themeLine)
+ *              of an existing Set.
+ *
+ * @module features/sets/components/UpdateSetModal
+ *
+ * @why Allows set organizers to maintain and refine set identity without
+ *      requiring a full set recreation.
+ *
+ * @how Opens as a modal pre-populated with current set data. On submit, it calls
+ *      the `onSave` callback with the updated data structure to trigger the API update.
+ *
+ * @connections Consumes Set type from ../../types, ModalWrapper from ../../shared/modals/ModalWrapper,
+ *      and UI components from lucide-react.
+ */
 interface UpdateSetModalProps {
   set: Set;
   isOpen: boolean;

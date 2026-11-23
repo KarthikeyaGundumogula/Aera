@@ -5,6 +5,23 @@ import { useAuth } from '../../../context/AuthContext';
 import { EmptyState } from '../../../components/EmptyState';
 import { usePaginatedSets } from '@/hooks/usePaginatedSets';
 
+/**
+ * @fileoverview SetsGrid — A paginated grid component that renders all available
+ *              SetCard items, including an empty state and an optional "Create Set"
+ *              action button for authorized organizers.
+ *
+ * @module features/sets/components/SetsGrid
+ *
+ * @why Provides the primary set discovery surface — listing all sets with pagination,
+ *      empty-state guidance, and creation entry point for organizers.
+ *
+ * @how Uses usePaginatedSets hook for incremental loading. Renders EmptyState when no
+ *      sets exist, and conditionally shows a Create Set button for organizers.
+ *      Each set is rendered via the SetCard component.
+ *
+ * @connections Consumes SetCard from ./SetCard, useAuth from context/AuthContext,
+ *      EmptyState from ../../components/EmptyState, and usePaginatedSets from @/hooks/usePaginatedSets.
+ */
 interface SetsGridProps {
   onCreateSetClick?: () => void;
 }

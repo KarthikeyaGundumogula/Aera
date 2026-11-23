@@ -3,6 +3,29 @@ import { MessageSquare, Plus, X, Film, Check } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "../../../context/AuthContext";
 
+/**
+ * @fileoverview CreateDiscussionWidget — A collapsible widget for creating
+ *              discussion posts within a set. Provides a title field, content
+ *              textarea, work selection UI, and submission handling for new
+ *              discussion posts.
+ *
+ * @module features/sets/components/CreateDiscussionWidget
+ *
+ * @why Enables set members to create new discussion posts with optional work
+ *      references. Centralizes the discussion creation UI state, validation,
+ *      API calls, and reset logic in one reusable component that can be
+ *      embedded within SetDetailPage or other set-related pages.
+ *
+ * @how Toggles between an expanded create form and a collapsed button based on
+ *      the `isExpanded` state. On submit, calls `apiFetch` to POST to
+ *      `/sets/{setId}/new/discussion` with title, content, and optional
+ *      `work_id`. Manages submission loading state, error messages, and form
+ *      reset. Renders work selection dropdown when works are available.
+ *
+ * @connections Consumes useAuth from context/AuthContext, apiFetch from @/lib/api,
+ *      and SetWorkItem type from the same file. UI relies on lucide-react icons
+ *      (MessageSquare, Plus, X, Film, Check) and Tailwind CSS for styling.
+ */
 export interface SetWorkItem {
   id: string;
   title: string;

@@ -1,3 +1,21 @@
+/**
+ * @fileoverview FormatStep — Handles aspect-ratio selection for the release and
+ *              renders a live preview of how the work will appear in the theatre.
+ *
+ * @module features/upload/components/steps/FormatStep
+ *
+ * @why Isolates format selection from other steps so the preview can react to
+ *      aspect-ratio changes independently, and so Edit vs Poster categories can
+ *      present different sets of valid formats.
+ *
+ * @how Renders a grid of {@link FormatButton}s driven by {@link THEATRE_FORMATS},
+ *      branching on `formData.category` (Edit shows IMAX/ACADEMY/Vertical/Square;
+ *      Poster shows Standard/Square/Vertical poster). Updates `aspectRatio` in
+ *      {@link UploadFormData} and mirrors the result in {@link WorkPreview}.
+ *
+ * @connections Depends on {@link THEATRE_FORMATS}, {@link WorkPreview}, and the
+ *      upload types (UpdateUploadFormData, UploadFormData).
+ */
 import React from "react";
 import { motion } from "motion/react";
 import { ChevronLeft, ChevronRight, Monitor, Tv, Smartphone, Square, Film, Layout } from "lucide-react";

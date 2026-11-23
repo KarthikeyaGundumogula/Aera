@@ -118,12 +118,12 @@ export function ProfileNav({
         whileHover={{ scale: 1.02 }}
         whileTap={{ scale: 0.98 }}
         onClick={() => setIsOpen(!isOpen)}
-        className="relative group flex items-center gap-2 transition-all"
+        className="relative group flex items-center gap-2 transition-all min-h-[44px] touch-target-44 cursor-pointer"
         aria-label="Command Center"
       >
         <div
           className={`
-          relative p-2 rounded-xl border transition-all duration-300 flex items-center gap-2
+          relative min-h-[40px] px-2.5 py-2 rounded-xl border transition-all duration-300 flex items-center gap-2
           ${
             isOpen || menuItems.some((item) => isActive(item.path))
               ? "bg-white text-black border-white shadow-[0_0_20px_rgba(255,255,255,0.1)]"

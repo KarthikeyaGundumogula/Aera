@@ -124,8 +124,8 @@ export const ReactionAction: React.FC<ReactionActionProps> = ({
   const isActive = !!activeReaction;
 
   const baseClasses = activeVariant === "inline"
-    ? "flex items-center gap-1.5 transition-colors relative"
-    : "flex items-center gap-1.5 relative border rounded-xl px-3 py-1.5 transition-all duration-200";
+    ? "flex items-center justify-center gap-1.5 transition-colors relative min-w-[44px] min-h-[44px] touch-target-44 cursor-pointer touch-manipulation"
+    : "flex items-center justify-center gap-1.5 relative border rounded-xl px-3 py-2 min-h-[44px] transition-all duration-200 touch-target-44 cursor-pointer touch-manipulation";
 
   const activeClasses = activeVariant === "inline"
     ? "text-amber-500 drop-shadow-[0_0_8px_rgba(245,158,11,0.4)]"

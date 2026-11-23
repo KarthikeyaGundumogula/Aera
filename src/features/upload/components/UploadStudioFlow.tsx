@@ -1,3 +1,23 @@
+/**
+ * @fileoverview UploadStudioFlow — The central component orchestrating the multi-step
+ *               process of creating a new cinematic release.
+ *
+ * @module features/upload/components/UploadStudioFlow
+ *
+ * @why Consolidates the entire creation workflow (Identity → Credits → Source → Format → Review)
+ *      into one stateful component, providing a consistent UI/UX across different
+ *      release contexts (Original, Set, Festival). This centralization prevents
+ *      logic duplication across different page entry points.
+ *
+ * @how It manages the current step state (`IDENTITY` to `REVIEW`) and aggregates form
+ *      data from all steps into a single {@link UploadFormData} object. It handles
+ *      backend submission, including dynamic endpoint routing based on URL context
+ *      (festivalId, setId, originalId), and manages blob URL cleanup.
+ *
+ * @connections Consumes useAuth from @/context/AuthContext and uses apiFetch from @/lib/api.
+ *      Renders sub-components: {@link IdentityStep}, {@link CreditsStep}, {@link SourceStep},
+ *      {@link FormatStep}, and {@link ReviewStep}.
+ */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { ArrowLeft, Sparkles } from "lucide-react";
@@ -413,7 +433,7 @@ export function UploadStudioFlow({
         <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-white/[0.02] blur-[120px] rounded-xl" />
       </div>
 
-      <div className="relative z-10 max-w-7xl mx-auto px-6 pt-12 pb-32 flex flex-col min-h-screen">
+      <div className="relative z-10 max-w-7xl mx-auto px-6 pt-12 pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] flex flex-col min-h-screen">
         <motion.button
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -466,7 +486,7 @@ export function UploadStudioFlow({
           </div>
         </header>
 
-        <main className="flex-1 flex flex-col items-center justify-center">
+        <main className="flex-1 flex flex-col items-center justify-start md:justify-center w-full">
           <AnimatePresence mode="wait">
             {step === "IDENTITY" && (
               <IdentityStep

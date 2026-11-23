@@ -19,7 +19,7 @@ export default function ProfileEditPage() {
   }
 
   return (
-    <div className="relative min-h-screen bg-surface-deep text-white overflow-x-hidden font-sans selection:bg-white selection:text-black">
+    <div className="relative min-h-screen bg-surface-deep text-white overflow-y-auto overflow-x-hidden font-sans selection:bg-white selection:text-black">
       {/* ─── Cinematic Background Layer ─────────────────────────────── */}
       <div
         className="fixed inset-0 z-0 overflow-hidden pointer-events-none"
@@ -29,7 +29,7 @@ export default function ProfileEditPage() {
         <div className="absolute bottom-[-10%] left-[-5%] w-[40%] h-[40%] bg-white/[0.02] blur-[120px] rounded-xl" />
       </div>
 
-      <div className="relative z-10 max-w-lg mx-auto px-6 pt-12 pb-32 flex flex-col min-h-screen">
+      <div className="relative z-10 max-w-lg mx-auto px-6 pt-12 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] flex flex-col min-h-screen">
         {/* Exit Action */}
         <motion.button
           initial={{ opacity: 0 }}

@@ -1,3 +1,25 @@
+/**
+ * @fileoverview AuthContext — Provides authentication state, user profile data,
+ *      and methods to manage artists, works, and profile updates across the Aera
+ *      application. Uses React Context to supply `useAuth` hook access throughout
+ *      the component tree.
+ *
+ * @module context/AuthContext
+ *
+ * @why Centralizes auth state (currentArtist, userWorks, loading) and provides
+ *      a single source of truth for artist data, credential management, and work
+ *      CRUD operations. This avoids prop-drilling and ensures consistent data
+ *      shapes across theatre, upload, and profile domains.
+ *
+ * @how The `AuthProvider` component wraps the app tree and initializes state via
+ *      `fetchMyProfile()`. All operations (login, register, update, delete) go
+ *      through `apiFetch` with automatic token refresh on 401. The `useAuth`
+ *      hook consumes this context and throws if used outside a provider.
+ *
+ * @connections Consumes `apiFetch` from @/lib/api, `TheatreItem` and `OriginalArtist`
+ *      from ../types. Used by virtually every other context and feature component
+ *      in the app (theatre rendering, upload flow, profile pages, admin modals).
+ */
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from "react";
 import { OriginalArtist, TheatreItem } from "../types";
 import { apiFetch } from "@/lib/api";
@@ -6,6 +28,23 @@ import { DEFAULT_AVATAR_PLACEHOLDER } from "@/constants/placeholders";
 /**
  * Maps a raw WorkPreviewCard from GET /profiles/{id}/works to a TheatreItem
  * for use throughout Aera's UI.
+ *
+ * @param raw - Raw work data from the backend, containing fields like `id`,
+ *   `title`, `work_type` / `workType`, `thumbnail` / `image`, `src_id` / `srcId`,
+ *   `platform`, `artist`, `category`, etc.
+ * @returns A normalized {@link TheatreItem} with consistent field naming and
+ *   fallback defaults for category (defaults to "Edit") and platform.
+ *
+ * @why Provides a single source of truth for transforming backend work objects
+ *   into a unified frontend format. Different backends use different field names,
+ *   so this normalizes them (e.g., `work_type` ↔ `workType`, `src_id` ↔ `srcId`).
+ *
+ * @how Determines category by uppercasing the raw category string and mapping
+ *   "EDIT" → Edit, "POSTER" → Poster, "SCRIPT"/"STORYBOARD" → Storyboard.
+ *   Resolves srcId, platform, and thumbnail with platform-aware fallbacks.
+ *
+ * @connections Used by `fetchUserWorks` to map raw backend data into TheatreItem
+ *   arrays. Consumed by theatre rendering components throughout the app.
  */
 export function mapBackendWorkToTheatreItem(raw: {
   id: string | number;
@@ -70,6 +109,23 @@ export function mapBackendWorkToTheatreItem(raw: {
   };
 }
 
+/**
+ * Formats a color string (e.g., "red", "#f00", "rgba(255,0,0,1)") into a normalized
+ * CSS-friendly string composed of a text color and a background color, separated by a comma.
+ *
+ * @param textColor - The desired text color (optional).
+ * @param bgColor - The desired background color (optional).
+ * @returns A string formatted as "TEXT_HEX,BG_HEX" (e.g., "#FAC107,#0F1A42").
+ *
+ * @why Ensures theme colors are stored in a canonical, easily parsable format
+ *      that is compatible with the CSS system, regardless of how the user inputs them.
+ *
+ * @how Normalizes hex codes (4-digit to 6-digit) and ensures a default background
+ *      is used if not provided.
+ *
+ * @connections Used during artist registration and profile updates to persist
+ *      theme settings correctly.
+ */
 export function formatColorTheme(textColor?: string, bgColor?: string): string {
   const normalizeHex = (hex?: string, defaultHex = "#fac107"): string => {
     if (!hex) return defaultHex;
@@ -88,6 +144,25 @@ export function formatColorTheme(textColor?: string, bgColor?: string): string {
   return `${text},${bg}`;
 }
 
+/**
+ * Parses a color theme string into structured text and background colors.
+ *
+ * The input string is expected to contain two hex color values separated by a
+ * comma, pipe, colon, or dash (e.g., "#FAC107,#0F1A42" or "FAC107|0F1A42").
+ *
+ * @param colorTheme - The raw theme string from the backend, or `undefined`/null.
+ * @returns An object with `themeTextColor` and `themeBgColor`, both defaulting
+ *      to "#FAC107" and "#0F1A42" respectively if parsing fails or input is empty.
+ *
+ * @why Provides a reliable way to extract and default theme colors from the backend,
+ *      ensuring the UI always has valid colors even when the data is malformed or missing.
+ *
+ * @how Splits the input on `[,|:;-]`, trims whitespace, prepends `#` if missing,
+ *      and uppercases. Returns first two parts as text and bg colors respectively.
+ *
+ * @connections Used by `fetchMyProfile` during auth initialization and by
+ *      `updateProfile` when persisting new theme settings.
+ */
 export function parseColorTheme(colorTheme?: string | null): { themeTextColor: string; themeBgColor: string } {
   if (!colorTheme) {
     return { themeTextColor: "#fac107", themeBgColor: "#0f1a42" };

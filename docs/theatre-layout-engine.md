@@ -1,12 +1,16 @@
-# Theatre Layout Engine: Backend Migration Guide
+# Theatre Layout Engine: Architecture & Migration Guide
 
-This document explains the core logic of the `CinepoeticCanvas` and its layout construction engine (`clusterBuilder.ts`). When migrating this construction logic to the backend, the backend should ideally assume the responsibility of classifying media, selecting clusters, and passing down pre-calculated clusters (`Cluster[]`) to the frontend for simple mapping and rendering. 
+This document explains the core logic of the `Theatre` canvas and its layout construction engines:
+- Desktop 2D Canvas Engine: [`src/features/theatre/engine/clusterBuilder.ts`](file:///Users/karthikeya/Documents/Framehouse/Aera/src/features/theatre/engine/clusterBuilder.ts)
+- Mobile Responsive Stream: [`src/features/theatre/engine/mobileClusterBuilder.ts`](file:///Users/karthikeya/Documents/Framehouse/Aera/src/features/theatre/engine/mobileClusterBuilder.ts)
+
+When migrating layout construction logic to the backend, the backend should ideally assume the responsibility of classifying media, selecting clusters, and passing down pre-calculated clusters (`Cluster[]`) to the frontend for simple mapping and rendering. 
 
 ## 1. The Core Concepts
 
 The infinite grid is based on a **Cluster** system.
-- A **Cluster** is a predefined grid template (`12` columns wide, `9` rows high).
-- The frontend renders an infinite 2D canvas by tiling these clusters infinitely. Currently, it loops over an array of pre-built clusters (`clusterPool`) generated from mock data.
+- A **Cluster** is a predefined grid template (`12` columns wide, `9` rows high on canvas, or `16x8` on flow grids).
+- The frontend renders an infinite 2D canvas by tiling these clusters infinitely. Currently, it loops over an array of pre-built clusters (`clusterPool`).
 - Each Cluster has predefined **Slots**. A **Slot** has an `x, y` coordinate and `w, h` dimensions.
 
 ## 2. Classification Phase (Bucketing)
@@ -56,5 +60,10 @@ Once a template is chosen, the backend must assign items from the buckets into t
 To move this to the backend:
 1. The backend implements the categorization and cluster generation logic.
 2. An endpoint (e.g. `GET /api/feed/theatre`) returns the JSON array representing `Cluster[]`.
-3. The frontend `CinepoeticCanvas` receives this `Cluster[]` and simply applies the `clusterData.slots` to its CSS grid logic.
+3. The frontend `UnifiedTheatre` / `DesktopCanvas` receives this `Cluster[]` and simply applies the `clusterData.slots` to its CSS grid logic.
 4. Optionally, the frontend's procedural coordinates `(x * 31 + y * 17)` that loop the array to simulate infinity can be kept client-side if a small set of clusters is sent, or the backend can implement standard pagination.
+
+## Related Documentation
+- [Layouts Codemap](file:///Users/karthikeya/Documents/Framehouse/Aera/docs/CODEMAPS/layouts.md)
+- [Design Tokens](file:///Users/karthikeya/Documents/Framehouse/Aera/DESIGN.md)
+- [Project Architecture Codemap](file:///Users/karthikeya/Documents/Framehouse/Aera/docs/CODEMAPS/architecture.md)

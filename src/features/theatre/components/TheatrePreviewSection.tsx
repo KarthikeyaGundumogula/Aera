@@ -1,3 +1,20 @@
+/**
+ * @fileoverview TheatrePreviewSection — A lightweight preview wrapper around
+ *              UnifiedTheatre for showing a limited cluster preview in
+ *              non-dedicated contexts (e.g., original artist pages).
+ *
+ * @module features/theatre/components/TheatrePreviewSection
+ *
+ * @why Provides a bounded view of theatre works within parent pages without
+ *      overwhelming the layout. It limits the number of clusters rendered
+ *      using maxClusters=2, preserving page structure.
+ *
+ * @how Renders a section header, an "Enter" button linking to enterUrl, and
+ *      delegates cluster rendering to UnifiedTheatre with variant="preview".
+ *
+ * @connections Consumes TheatreItem from src/types/theatre.ts and renders
+ *      UnifiedTheatre with preview constraints.
+ */
 import { memo } from "react";
 import { useNavigate } from "react-router-dom";
 import { TheatreItem } from "../../../types";

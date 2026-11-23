@@ -1,3 +1,24 @@
+/**
+ * @fileoverview UnifiedTheatre — A shared engine for rendering cinematic cluster
+ *              grids. Used in Profile previews, Originals Theatre, Artist
+ *              Theatre, and Global Theatre.
+ *
+ * @module features/theatre/components/UnifiedTheatre
+ *
+ * @why A single component for both mobile and desktop rendering ensures UI
+ *      consistency across devices from the same data source. It avoids
+ *      duplicating infinite-scroll logic, cursor handling, and header behaviour.
+ *
+ * @how It uses useMediaQuery to switch rendering paths. It calls both
+ *      buildMobileClustersWithRemainder and buildClustersWithRemainder to generate
+ *      cluster data, then renders either MobileClusterView or StaticDesktopCluster
+ *      based on viewport size. The flat items are provided via FeedContext for
+ *      modal navigation.
+ *
+ * @connections Consumes TheatreItem (src/types/theatre.ts) and relies on
+ *      engine/mobileClusterBuilder.ts and engine/clusterBuilder.ts. Renders
+ *      MobileClusterView and StaticDesktopCluster.
+ */
 import React, { useMemo, useEffect, useRef } from "react";
 import { ArrowLeft } from "lucide-react";
 import { TheatreItem } from "../../../types";

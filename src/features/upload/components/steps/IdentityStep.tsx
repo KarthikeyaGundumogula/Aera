@@ -1,3 +1,19 @@
+/**
+ * @fileoverview IdentityStep — Captures the core metadata for a new release, including
+ *              the release title and determining the release category (Edit, Poster, Storyboard).
+ *
+ * @module features/upload/components/steps/IdentityStep
+ *
+ * @why Centralizes title validation and category selection to ensure the correct
+ *      data schema is used for subsequent steps (e.g., knowing if we need a video URL
+ *      or a file upload).
+ *
+ * @how Validates the title against Aera's strict constraints (max 100 chars, letters/spaces only).
+ *      Presents category selection via buttons that dispatch updates to the parent form state.
+ *
+ * @connections Depends on {@link THEATRE_FORMATS} and uses {@link UpdateUploadFormData} to
+ *      signal category and initial aspect ratio.
+ */
 import { motion } from "motion/react";
 import { Film, Image as ImageIcon, BookOpen, ChevronRight, Dna } from "lucide-react";
 import { THEATRE_FORMATS } from "../../../../constants/formats";

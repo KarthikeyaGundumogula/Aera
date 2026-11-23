@@ -80,14 +80,14 @@ export function OriginalsSearch({ onSelect, onClose }: OriginalsSearchProps) {
           placeholder="Search ParadeDB originals archive…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="flex-1 bg-transparent text-sm text-white/80 placeholder-white/20 outline-none font-light"
+          className="flex-1 bg-transparent text-base md:text-sm text-white/80 placeholder-white/20 outline-none font-light"
           autoComplete="off"
           spellCheck={false}
         />
         <button
           onClick={onClose}
           aria-label="Close search"
-          className="p-1.5 rounded-xl text-white/20 hover:text-white/50 hover:bg-white/5 transition-colors focus:outline-none"
+          className="min-w-[44px] min-h-[44px] flex items-center justify-center p-1.5 rounded-xl text-white/20 hover:text-white/50 hover:bg-white/5 transition-colors focus:outline-none touch-target-44 cursor-pointer"
         >
           <X className="w-3.5 h-3.5" />
         </button>

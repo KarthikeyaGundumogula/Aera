@@ -1,3 +1,19 @@
+/**
+ * @fileoverview UploadPage — The entry point for the content release studio session.
+ *
+ * @module features/upload/UploadPage
+ *
+ * @why Provides a single, authenticated entry point to the entire content
+ *      creation workflow, routing based on URL query parameters (festivalId, setId, etc.).
+ *      This prevents redundant page logic for different release contexts.
+ *
+ * @how It checks user authentication via {@link useAuth} and fetches a list of
+ *      available originals from the backend. It then renders {@link UploadStudioFlow},
+ *      passing necessary context like IDs and exit callbacks derived from URL params.
+ *
+ * @connections Consumes useAuth from @/context/AuthContext and uses apiFetch from @/lib/api.
+ *      Renders {@link UploadStudioFlow} which orchestrates all subsequent step components.
+ */
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams, Navigate } from "react-router-dom";
 import { UploadStudioFlow } from "./components/UploadStudioFlow";

@@ -1,10 +1,13 @@
 # Theatre Layouts Codemap
 
-**Last Updated:** 2026-04-15
+**Last Updated:** November 2026  
 **Key Files:** 
-- `clusterBuilder.ts` (Logic Engine)
-- `HomeFeedLayout.tsx` (Entry Point)
-- `StaticDesktopCluster.tsx` (Desktop Grid)
+- [`clusterBuilder.ts`](file:///Users/karthikeya/Documents/Framehouse/Aera/src/features/theatre/engine/clusterBuilder.ts) (Desktop 2D Cluster Engine)
+- [`mobileClusterBuilder.ts`](file:///Users/karthikeya/Documents/Framehouse/Aera/src/features/theatre/engine/mobileClusterBuilder.ts) (Mobile Responsive Engine)
+- [`TheatrePage.tsx`](file:///Users/karthikeya/Documents/Framehouse/Aera/src/features/theatre/TheatrePage.tsx) (Global Infinite Canvas)
+- [`ContextualTheatrePage.tsx`](file:///Users/karthikeya/Documents/Framehouse/Aera/src/features/theatre/ContextualTheatrePage.tsx) (Contextual Scoped Feeds)
+- [`StaticDesktopCluster.tsx`](file:///Users/karthikeya/Documents/Framehouse/Aera/src/features/theatre/components/desktop/StaticDesktopCluster.tsx) (Desktop Grid Renderer)
+- [`MobileClusterView.tsx`](file:///Users/karthikeya/Documents/Framehouse/Aera/src/features/theatre/components/mobile/MobileClusterView.tsx) (Mobile Single-Column Stream)
 
 ## Architecture Overview
 
@@ -15,7 +18,7 @@ The FrameHouse layout system is a **Deterministic Cluster Engine**. It handles d
 
    Raw Items         classify()         Buckets          buildClusters()
  +-----------+     +------------+    +-----------+      +----------------+
- | works.json| --> | Logic Gate | -->| imax,wide | ---> | Choose Template|
+ | works/feed| --> | Logic Gate | -->| imax,wide | ---> | Choose Template|
  +-----------+     +------------+    | vertical  |      | Fill Slots     |
                                      | posters   |      +--------+-------+
                                      +-----------+               |
@@ -29,8 +32,8 @@ The FrameHouse layout system is a **Deterministic Cluster Engine**. It handles d
 
 ## 1. Desktop Cluster Engine
 
-### Flow Mode (Home Feed)
-Used for the infinite vertical scroll on the Home Page. Focuses on high-density, asymmetric variety using 16x8 grids.
+### Flow Mode (Home & Contextual Feeds)
+Used for vertical scroll sections in The Hall and Contextual Theatre views. Focuses on high-density, asymmetric variety using 16x8 grids.
 
 | Template | Type | Layout Ratio | Description |
 | :--- | :--- | :--- | :--- |
@@ -45,7 +48,7 @@ Standard 12x9 units used in the full Theatre Canvas for infinite 2D exploration 
 
 ## 2. Mobile Cinematic Stack
 
-To maintain visual focus on mobile, the layout avoids clusters in favor of a **Strict Single-Column Stack**.
+To maintain visual focus on mobile devices and conserve GPU performance, the layout avoids complex 2D spatial panning in favor of a **Strict Single-Column Stream**.
 
 - **Width**: `100%` viewport width.
 - **Rhythm**: One work per row (Poster, Edit, or Script).
@@ -70,11 +73,12 @@ We use a decentralized "Native" click model where the component itself is respon
                                     v
                                  Page Handler
                                     |
-                                    +--- [Edit]   ---> Open QuickView
-                                    +--- [Poster] ---> Open WorkModal
-                                    +--- [Script] ---> Open WorkModal
+                                    +--- [Edit]   ---> Open QuickView / Work Page (/works/:id)
+                                    +--- [Poster] ---> Open WorkModal / Work Page (/works/:id)
+                                    +--- [Script] ---> Open WorkModal / Work Page (/works/:id)
 ```
 
 ## Related Documentation
-- [Theatre Layout Engine (Backend Guide)](file:///Users/karthikeya/Documents/The%20creatorz/FrameHouse/docs/theatre-layout-engine.md)
-- [Frontend Context](file:///Users/karthikeya/Documents/The%20creatorz/FrameHouse/agents/context/fe-context.md)
+- [Theatre Layout Engine (Backend Guide)](file:///Users/karthikeya/Documents/Framehouse/Aera/docs/theatre-layout-engine.md)
+- [Design Tokens & Theme](file:///Users/karthikeya/Documents/Framehouse/Aera/DESIGN.md)
+- [Project Architecture Codemap](file:///Users/karthikeya/Documents/Framehouse/Aera/docs/CODEMAPS/architecture.md)

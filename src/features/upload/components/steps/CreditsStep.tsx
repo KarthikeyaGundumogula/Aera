@@ -1,3 +1,24 @@
+/**
+ * @fileoverview CreditsStep — Manages the association of FrameHouse original projects
+ *              (selected via search) with the release being created. Users can browse
+ *              the ParadeDB search archive, select/deselect existing projects, and
+ *              designate their own release as an independent artifact.
+ *
+ * @module features/upload/components/steps/CreditsStep
+ *
+ * @why Centralizes the credits association workflow, enabling users to attach relevant
+ *      existing FrameHouse projects to a new release while providing a searchable
+ *      archive of prior work. Prevents duplicate attribution and ensures proper
+ *      linking of official artifacts.
+ *
+ * @how Renders a search interface (powered by {@link useSearchQuery}) and a results
+ *      grid displaying original artifacts. Users can toggle selection via checkbox-like
+ *      buttons. Selections are persisted via {@link UpdateUploadFormData}. The "own
+ *      release" flag is shown for the `own-release` artifact.
+ *
+ * @connections Uses {@link Original} type from ../../../../types, the search hook
+ *      from @/lib/search, and the update form data function from ../types.
+ */
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { ChevronLeft, ChevronRight, CheckCircle2, Search, X, Users, Loader2 } from "lucide-react";

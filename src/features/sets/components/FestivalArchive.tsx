@@ -6,6 +6,22 @@ import { Festival } from '../../../types';
 import { SectionHeader } from '../../../components/SectionHeader';
 import { PosterImage } from '../../../components/PosterImage';
 
+/**
+ * @fileoverview FestivalArchive — A horizontal scroll row displaying cards for
+ *              festivals that have concluded.
+ *
+ * @module features/sets/components/FestivalArchive
+ *
+ * @why Provides a historical view of past festival events within a set, encouraging
+ *      users to see the set's history. It filters and sorts by conclusion date.
+ *
+ * @how Filters the incoming `festivals` prop by `status === 'CONCLUDED'` and sorts
+ *      in reverse chronological order. Renders each festival within a scrollable
+ *      motion.div, linking to its detail page.
+ *
+ * @connections Consumes Festival type from ../../types, SectionHeader from ../../components/SectionHeader,
+ *      PosterImage from ../../components/PosterImage, and navigates using useNavigate.
+ */
 interface FestivalArchiveProps {
   festivals: Festival[];
 }

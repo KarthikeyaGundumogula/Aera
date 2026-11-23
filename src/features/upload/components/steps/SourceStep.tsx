@@ -1,3 +1,22 @@
+/**
+ * @fileoverview SourceStep — Handles the media source input for all work types
+ *              (Edits: YouTube/Twitter links, Posters: file upload, Storyboards:
+ *              multi-image upload with narrative text).
+ *
+ * @module features/upload/components/steps/SourceStep
+ *
+ * @why Centralizes all source-media logic in one step component, ensuring
+ *      consistent validation, remote verification (via oEmbed), and file handling
+ *      across different work categories.
+ *
+ * @how It renders different UI branches based on `category`:
+ *      - Edit: platform selector + URL input + async oEmbed verification
+ *      - Poster: single file upload with preview
+ *      - Storyboard: multi-file upload + per-page textareas (max 10 pages)
+ *
+ * @connections Consumes types from ../types (UpdateUploadFormData, UploadCategory, etc.).
+ *      Uses extractYoutubeId and validateSourceUrl helpers defined locally.
+ */
 import { motion, AnimatePresence } from "motion/react";
 import { ChevronLeft, ChevronRight, Upload, Image as ImageIcon, X, Plus, Link, Youtube, Twitter, Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
 import { useRef, useState, useEffect } from "react";

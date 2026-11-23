@@ -171,7 +171,7 @@ export function EmptyState({
             {actionLabel && onAction && (
               <button
                 onClick={onAction}
-                className="flex items-center gap-2 px-6 py-3 rounded-xl bg-white text-black hover:bg-white/90 font-black text-[9px] uppercase tracking-[0.25em] shadow-lg transition-all active:scale-95 hover:scale-105"
+                className="flex items-center gap-2 px-6 py-3 min-h-[44px] rounded-xl bg-white text-black hover:bg-white/90 font-black text-[9px] uppercase tracking-[0.25em] shadow-lg transition-all active:scale-95 hover:scale-105 touch-target-44 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 {actionLabel}
@@ -181,7 +181,7 @@ export function EmptyState({
             {secondaryActionLabel && onSecondaryAction && (
               <button
                 onClick={onSecondaryAction}
-                className="flex items-center gap-2 px-5 py-3 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-white/70 hover:text-white font-black text-[9px] uppercase tracking-[0.25em] transition-all active:scale-95"
+                className="flex items-center gap-2 px-5 py-3 min-h-[44px] rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-white/70 hover:text-white font-black text-[9px] uppercase tracking-[0.25em] transition-all active:scale-95 touch-target-44 cursor-pointer"
               >
                 {secondaryActionLabel}
                 <ArrowRight className="w-3.5 h-3.5" />

@@ -1,3 +1,18 @@
+/**
+ * @fileoverview OriginalReleaseUploadPage — Specialized studio flow for creating
+ *               a release for a specific existing Original.
+ *
+ * @module features/upload/OriginalReleaseUploadPage
+ *
+ * @why Targets creators who want to cut a new Official Release against an existing
+ *      Original (e.g., an anthology or recurring series). It pre-loads the target
+ *      Original and feeds it as the primary context into the studio flow.
+ *
+ * @how It fetches the Original details via apiFetch, initializes UploadStudioFlow
+ *      with the original loaded, and defines completion/exit navigation paths.
+ *
+ * @connections Consumes apiFetch from @/lib/api and UploadStudioFlow from ./components.
+ */
 import { useState, useEffect } from "react";
 import { useParams, useNavigate, Navigate } from "react-router-dom";
 import { UploadStudioFlow } from "./components/UploadStudioFlow";

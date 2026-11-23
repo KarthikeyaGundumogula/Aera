@@ -2,7 +2,6 @@ import { useState } from "react";
 import { GitCommit, MessageSquare, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import type { DiscussionItem } from "../../../types/discussions";
-const ARTISTS_MOCK: any[] = [];
 import { ArtistProfile } from "../profile";
 import { EmbeddedWorkBox } from "../../../components/EmbeddedWorkBox";
 import { useAuth } from "../../../context/AuthContext";
@@ -89,7 +88,7 @@ export function DiscussionCard({
                     e.stopPropagation();
                     navigate(`/sets/${setId}`);
                   }}
-                  className="text-[9px] font-sans font-extrabold uppercase tracking-widest text-white/40 hover:text-white/80 transition-colors duration-200 cursor-pointer truncate max-w-[140px]"
+                  className="text-[9px] font-sans font-extrabold uppercase tracking-widest text-white/40 hover:text-white/80 transition-colors duration-200 cursor-pointer truncate max-w-[140px] min-h-[44px] flex items-center touch-target-44"
                   title={setName}
                 >
                   //{setName}
@@ -102,7 +101,8 @@ export function DiscussionCard({
                     onDelete(item.id, e);
                   }}
                   title="Delete Discussion"
-                  className="p-1 rounded text-white/20 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
+                  aria-label="Delete Discussion"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center -mr-2 rounded text-white/30 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer touch-target-44"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -159,7 +159,7 @@ export function DiscussionCard({
                   e.stopPropagation();
                   setShowProfile(true);
                 }}
-                className="text-[10px] font-sans font-bold uppercase tracking-wider text-white/70 hover:text-white transition-colors duration-200 cursor-pointer truncate max-w-[120px]"
+                className="text-[10px] font-sans font-bold uppercase tracking-wider text-white/70 hover:text-white transition-colors duration-200 cursor-pointer truncate max-w-[120px] min-h-[44px] flex items-center touch-target-44"
                 title={authorName}
               >
                 - {authorName}

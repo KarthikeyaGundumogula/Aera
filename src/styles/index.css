@@ -13,6 +13,32 @@
   body {
     @apply bg-surface-deep text-gray-200 antialiased;
   }
+
+  /* Prevent iOS Safari auto-zoom on input focus by enforcing 16px minimum font size on mobile */
+  @media screen and (max-width: 768px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+    textarea,
+    select {
+      font-size: 16px !important;
+    }
+  }
+}
+
+/* Touch target expansion for mobile interactive elements (Apple HIG / Material minimum 44x44px) */
+.touch-target-44 {
+  position: relative;
+}
+.touch-target-44::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  min-width: 44px;
+  min-height: 44px;
+  width: 100%;
+  height: 100%;
+  pointer-events: auto;
 }
 
 .no-scrollbar::-webkit-scrollbar {

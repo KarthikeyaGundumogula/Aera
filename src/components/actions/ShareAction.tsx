@@ -191,7 +191,7 @@ export const ShareAction: React.FC<ShareActionProps> = ({
           type="button"
           onClick={handleToggle}
           aria-label="Share"
-          className={`w-9 h-9 rounded-xl backdrop-blur-md border flex items-center justify-center transition-all duration-200 cursor-pointer active:scale-95 ${
+          className={`w-9 h-9 rounded-xl backdrop-blur-md border flex items-center justify-center transition-all duration-200 cursor-pointer active:scale-95 min-w-[44px] min-h-[44px] touch-target-44 ${
             isOpen || copied
               ? "bg-amber-500/20 border-amber-500/40 text-amber-400 shadow-[0_0_12px_rgba(245,158,11,0.2)]"
               : "bg-black/60 border-white/10 text-white/60 hover:text-white hover:bg-black/80"
@@ -212,7 +212,7 @@ export const ShareAction: React.FC<ShareActionProps> = ({
           type="button"
           onClick={handleToggle}
           aria-label="Share entry"
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/70 backdrop-blur-xl border transition-all cursor-pointer text-[10px] font-black uppercase tracking-widest active:scale-95 ${
+          className={`flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-xl bg-black/70 backdrop-blur-xl border transition-all cursor-pointer text-[10px] font-black uppercase tracking-widest active:scale-95 touch-target-44 ${
             isOpen || copied
               ? "border-amber-500/40 text-amber-400 shadow-[0_0_12px_rgba(245,158,11,0.2)]"
               : "border-white/10 text-white/60 hover:text-white hover:border-white/25"
@@ -236,7 +236,7 @@ export const ShareAction: React.FC<ShareActionProps> = ({
           type="button"
           onClick={handleToggle}
           aria-label="Share"
-          className={`flex items-center gap-1.5 h-8 px-3 rounded-xl backdrop-blur-md border transition-all duration-200 active:scale-[0.95] cursor-pointer ${
+          className={`flex items-center gap-1.5 min-h-[44px] h-9 sm:h-8 px-3 rounded-xl backdrop-blur-md border transition-all duration-200 active:scale-[0.95] cursor-pointer touch-target-44 ${
             isOpen || copied
               ? "bg-amber-500/20 border-amber-500/40 text-amber-400 font-bold"
               : "bg-black/55 border-white/8 text-white/40 hover:text-white hover:border-white/20"

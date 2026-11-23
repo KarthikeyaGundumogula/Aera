@@ -1,3 +1,23 @@
+/**
+ * @fileoverview ReviewStep — Final confirmation step before submitting the release data.
+ *              It displays a summary of the release, a live preview, and handles
+ *              the submission logic (POST request to the appropriate backend endpoint)
+ *              or shows an error state if the upload fails.
+ *
+ * @module features/upload/components/steps/ReviewStep
+ *
+ * @why Provides a final, immutable review of all inputs before committing to a
+ *      backend transaction, managing the transient states of submission and error
+ *      handling for the entire workflow.
+ *
+ * @how Displays three states: 1) Error (shows retry option), 2) Submitting (shows
+ *      loading animation), 3) Idle (shows summary and confirmation buttons).
+ *      The core submission logic routes based on {@link UploadFormData} context.
+ *
+ * @connections Depends on {@link WorkPreview} and relies on context from
+ *      {@link UploadFormData}, {@link Original}, and external functions like
+ *      {@link useAuth.fetchUserWorks} and {@link useAuth.addWork}.
+ */
 import { motion } from "motion/react";
 import { Sparkles, Clapperboard, AlertTriangle, RotateCcw } from "lucide-react";
 import { WorkPreview } from "../WorkPreview";

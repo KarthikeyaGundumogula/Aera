@@ -16,6 +16,23 @@ export type EmbedPlatform = "youtube" | "twitter";
  * - Twitter: https://twitter.com/i/web/status/{id}  (canonical tweet URL for blockquote)
  */
 export function buildEmbedUrl(platform: EmbedPlatform, srcId: string): string {
+  /**
+   * Build the embeddable iframe src for a given platform and srcId.
+   *
+   * @param platform - The media platform ("youtube" | "twitter").
+   * @param srcId - The source ID (YouTube video ID or Twitter status ID).
+   * @returns The embeddable iframe URL (e.g., `https://www.youtube.com/embed/VIDEO_ID?enablejsapi=1`).
+   *
+   * @why Centralizes URL construction so no full URLs are stored in mock data or API responses.
+   *      The backend sends only { platform, srcId } and this function generates the correct
+   *      iframe URL for each platform.
+   *
+   * @how Constructs platform-specific URLs: YouTube → `youtube.com/embed/{id}?enablejsapi=1`,
+   *      Twitter → `twitter.com/i/web/status/{id}/video/1`.
+   *
+   * @connections Used by WorkPreview, EditWork, PosterWork, FeedRecommendationCard,
+   *      and any component needing a normalized embed URL.
+   */
   if (!srcId) return "";
   const cleanId = extractSrcId(platform, srcId) || srcId.trim();
   switch (platform) {
@@ -34,6 +51,24 @@ export function buildEmbedUrl(platform: EmbedPlatform, srcId: string): string {
  * use getYoutubeFallbackThumbnail() if the primary URL 404s.
  */
 export function buildThumbnail(platform: EmbedPlatform, srcId: string): string {
+  /**
+   * Build the preview thumbnail URL for a given platform and srcId.
+   *
+   * @param platform - The media platform ("youtube" | "twitter").
+   * @param srcId - The source ID (YouTube video ID or Twitter status ID).
+   * @returns YouTube maxresdefault.jpg URL, or empty string for Twitter (which has no
+   *      reliable public thumbnail — callers should use getYoutubeFallbackThumbnail()).
+   *
+   * @why Provides a deterministic thumbnail for YouTube embeds so the UI can render
+   *      a preview image before the video plays. Twitter lacks a stable public thumbnail,
+   *      so callers should fall back to getYoutubeFallbackThumbnail().
+   *
+   * @how For YouTube, returns `img.youtube.com/vi/{srcId}/maxresdefault.jpg`.
+   *      Twitter returns empty string.
+   *
+   * @connections Used by WorkPreview and presentation components that render a
+   *      poster/thumbnail before playback.
+   */
   switch (platform) {
     case "youtube":
       return `https://img.youtube.com/vi/${srcId}/maxresdefault.jpg`;
@@ -50,6 +85,20 @@ export function buildThumbnail(platform: EmbedPlatform, srcId: string): string {
  * do not have a max-resolution thumbnail.
  */
 export function getYoutubeFallbackThumbnail(srcId: string): string {
+  /**
+   * Returns a high-quality fallback (640x480) for YouTube videos that
+   * do not have a max-resolution thumbnail.
+   *
+   * @param srcId - The YouTube video ID.
+   * @returns A high-quality default thumbnail URL from YouTube's image host.
+   *
+   * @why Ensures a preview image is always available in the UI if the primary
+   *      `maxresdefault.jpg` is not available (e.g., restricted videos).
+   *
+   * @how Returns `img.youtube.com/vi/{srcId}/hqdefault.jpg`.
+   *
+   * @connections Used by WorkPreview and related components when primary thumbnail fails.
+   */
   return `https://img.youtube.com/vi/${srcId}/hqdefault.jpg`;
 }
 
@@ -73,6 +122,20 @@ export function extractSrcId(
   platform: EmbedPlatform | string,
   url: string
 ): string {
+  /**
+   * Extract the srcId from a full URL pasted by the user during the upload flow.
+   *
+   * @param platform - The media platform (defaults to "youtube" if unspecified).
+   * @param url - The full URL pasted by the user (e.g., YouTube watch URL or Twitter status URL).
+   * @returns The normalized 11-character YouTube ID or the Tweet Status ID, or empty string if invalid.
+   *
+   * @why This utility normalizes various URL formats (e.g., shortlinks, embed paths,
+   *      query parameters) into a single, consistent ID format required by the backend.
+   *
+   * @how It uses regex to match standard YouTube and Twitter URL patterns.
+   *
+   * @connections Used by UploadStudioFlow (SourceStep) to pre-validate and extract the ID.
+   */
   if (!url) return "";
   const trimmed = url.trim();
   const plat = (platform || "youtube").toString().toLowerCase();

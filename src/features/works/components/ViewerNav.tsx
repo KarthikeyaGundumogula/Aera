@@ -69,7 +69,7 @@ export function ViewerNav({ work }: ViewerNavProps) {
           transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
           onClick={() => navigate(-1)}
           aria-label="Back"
-          className="pointer-events-auto flex items-center gap-1.5 h-8 pl-2 pr-3.5 rounded-xl bg-black/55 backdrop-blur-md border border-white/8 text-white/50 hover:text-white hover:border-white/20 transition-all duration-200 active:scale-[0.95]"
+          className="pointer-events-auto flex items-center gap-1.5 min-h-[44px] h-9 sm:h-8 px-3 rounded-xl bg-black/55 backdrop-blur-md border border-white/8 text-white/50 hover:text-white hover:border-white/20 transition-all duration-200 active:scale-[0.95] touch-target-44 cursor-pointer"
           style={{ touchAction: "manipulation" }}
         >
           <ArrowLeft size={13} strokeWidth={2} />
@@ -86,7 +86,7 @@ export function ViewerNav({ work }: ViewerNavProps) {
           <button
             onClick={handleOpenOriginals}
             aria-label="Originals"
-            className="flex items-center gap-1.5 h-8 px-3 rounded-xl bg-black/55 backdrop-blur-md border border-white/8 text-white/40 hover:text-white hover:border-white/20 transition-all duration-200 active:scale-[0.95]"
+            className="flex items-center gap-1.5 min-h-[44px] h-9 sm:h-8 px-3 rounded-xl bg-black/55 backdrop-blur-md border border-white/8 text-white/40 hover:text-white hover:border-white/20 transition-all duration-200 active:scale-[0.95] touch-target-44 cursor-pointer"
             style={{ touchAction: "manipulation" }}
           >
             <Layers size={12} strokeWidth={2} />

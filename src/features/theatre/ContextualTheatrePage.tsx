@@ -1,3 +1,25 @@
+/**
+ * @fileoverview ContextualTheatrePage — renders a theatre view scoped to a
+ *               specific context (Originals, Sets, or Festival). It fetches
+ *               backend data and maps it to TheatreItem components for display
+ *               within UnifiedTheatre.
+ *
+ * @module features/theatre/ContextualTheatrePage
+ *
+ * @why A dedicated page component avoids duplicating fetch + rendering logic
+ *      across different context routes (originals, sets, festivals). It also
+ *      provides context-specific titles and subtitles while reusing the shared
+ *      UnifiedTheatre engine for consistent cluster rendering.
+ *
+ * @how It uses useParams to read the context ID from the URL, then performs
+ *      apiFetch calls per context type. The resulting works are mapped via
+ *      mapBackendWorkToTheatreItem and passed to UnifiedTheatre with appropriate
+ *      props (title, subtitle, onExit, etc.).
+ *
+ * @connections Consumes mapBackendWorkToTheatreItem from AuthContext and
+ *      UnifiedTheatre from ./components/UnifiedTheatre. Also uses useParams
+ *      and useNavigate from react-router-dom for URL routing.
+ */
 import { useParams, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { UnifiedTheatre } from "./components/UnifiedTheatre";
@@ -94,7 +116,7 @@ export function ContextualTheatrePage({ type }: ContextualTheatrePageProps) {
           console.error("[ContextualTheatrePage] Failed to fetch festival detail:", err);
         });
 
-      apiFetch(`/festivals/${id}/works`)
+      apiFetch(`/festivals/${id}/theatre_works`)
         .then(async (res) => {
           if (res.ok) {
             const json = await res.json();

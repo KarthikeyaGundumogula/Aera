@@ -127,14 +127,14 @@ function OriginalsSearch({
           placeholder="Search originals…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="flex-1 bg-transparent text-sm text-white/80 placeholder-white/20 outline-none font-light"
+          className="flex-1 bg-transparent text-base md:text-sm text-white/80 placeholder-white/20 outline-none font-light"
           autoComplete="off"
           spellCheck={false}
         />
         <button
           onClick={onClose}
           aria-label="Close search"
-          className="p-1.5 rounded-xl text-white/20 hover:text-white/50 hover:bg-white/5 transition-colors focus:outline-none"
+          className="min-w-[44px] min-h-[44px] flex items-center justify-center p-1.5 rounded-xl text-white/20 hover:text-white/50 hover:bg-white/5 transition-colors focus:outline-none touch-target-44 cursor-pointer"
         >
           <X className="w-3.5 h-3.5" />
         </button>
@@ -437,14 +437,14 @@ export function LedgerEntryModal({ isOpen, onClose }: LedgerEntryModalProps) {
             role="dialog"
             aria-modal="true"
             aria-label="Add to Ledger"
-            className="fixed inset-0 z-[210] flex items-center justify-center px-4"
+            className="fixed inset-0 z-[210] flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
           >
             <motion.div
-              className="relative w-full max-w-[540px] overflow-hidden rounded-2xl bg-[#060504] border border-white/[0.06] shadow-[0_40px_100px_rgba(0,0,0,0.9)]"
+              className="relative w-full max-w-[540px] my-auto max-h-[calc(100dvh-2rem)] flex flex-col overflow-y-auto no-scrollbar rounded-2xl bg-[#060504] border border-white/[0.06] shadow-[0_40px_100px_rgba(0,0,0,0.9)]"
               initial={{
                 scale: 0.96,
                 y: 20,
@@ -525,7 +525,7 @@ export function LedgerEntryModal({ isOpen, onClose }: LedgerEntryModalProps) {
                 <button
                   onClick={onClose}
                   aria-label="Close"
-                  className="flex-shrink-0 mt-0.5 p-1.5 rounded-xl text-white/20 hover:text-white/50 hover:bg-white/5 transition-colors focus-visible:outline-none"
+                  className="flex-shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center -mr-2 mt-0.5 p-1.5 rounded-xl text-white/20 hover:text-white/50 hover:bg-white/5 transition-colors focus-visible:outline-none touch-target-44 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
