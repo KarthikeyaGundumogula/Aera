@@ -68,25 +68,25 @@ flowchart TD
 | **1. Auth** | `/auth/register` | `POST` | `ArtistSetupPage.tsx` (`/profile/new`) | `[x] Done` | ✅ Yes |
 | **1. Auth** | `/auth/login` | `POST` | `LoginPage.tsx` (`/profile/login`) | `[x] Done` | ✅ Yes |
 | **1. Auth** | `/auth/logout` | `POST` | Profile Header / Studio | `[x] Done` | ✅ Yes |
-| **1. Auth** | `/auth/reset-password` | `POST` | `ProfileEditPage.tsx` | `[ ] Pending` | ⏳ Pending |
+| **1. Auth** | `/auth/reset-password` | `POST` | `PasswordResetModal.tsx` (`ProfileEditPage.tsx`) | `[x] Done` | ⏳ Pending |
 | **2. Profiles**| `/profiles/me` | `GET` | `AuthContext.tsx` / Studio | `[x] Done` | ✅ Yes |
-| **2. Profiles**| `/profiles/get_profile_details/:user_name` | `GET` | `ProfilePage.tsx` (`/profile/:user_name`) | `[x] Done` | ✅ Yes |
+| **2. Profiles**| `/profiles/get_profile_details/:user_name` | `GET` | `ProfilePage.tsx` (`/profile/:profileId`) | `[x] Done` | ✅ Yes |
 | **2. Profiles**| `/profiles/:artist_id/works` | `GET` | `ProfilePage.tsx` (Theatre Tab) | `[x] Done` | ✅ Yes |
 | **2. Profiles**| `/profiles/:artist_id/wall` | `GET` | `ProfilePage.tsx` (Wall Tab) | `[x] Done` | ✅ Yes |
 | **2. Profiles**| `/artists/update_stage` | `POST` | `StudioPage.tsx` (`/studio`) | `[x] Done` | ✅ Yes |
-| **2. Profiles**| `/artists/favorite_artist` | `POST` | `ProfileHero.tsx` / `ProfilePage.tsx` | `[x] Done` | ✅ Yes |
-| **2. Profiles**| `/artists/unfavorite_artist` | `POST` | `ProfileHero.tsx` / `ProfilePage.tsx` | `[x] Done` | ✅ Yes |
-| **3. Originals**| `/originals/new` | `POST` | `OriginalCreatePage.tsx` (`/admin/originals/new`)| `[ ] Pending` | ⏳ Pending |
-| **3. Originals**| `/originals/:id` | `GET` | `OriginalPage.tsx` (`/originals/:id`) | `[ ] Pending` | ⏳ Pending |
-| **3. Originals**| `/originals` | `GET` | `OriginalsListPage.tsx` (`/originals`) | `[ ] Pending` | ⏳ Pending |
-| **4. Works** | `/works/new/:type` | `POST` | `UploadPage.tsx` (`/works/new`) | `[ ] Pending` | ⏳ Pending |
-| **4. Works** | `/works/:id` | `GET` | `WorkPage.tsx` (`/works/:id`) | `[ ] Pending` | ⏳ Pending |
-| **5. Sets** | `/sets/new` | `POST` | `SetsPage.tsx` (`/sets/new`) | `[ ] Pending` | ⏳ Pending |
-| **5. Sets** | `/sets/:id` | `GET` | `SetDetailPage.tsx` (`/sets/:id`) | `[ ] Pending` | ⏳ Pending |
-| **5. Sets** | `/sets/discussion` | `POST` | `DiscussionPage.tsx` | `[ ] Pending` | ⏳ Pending |
-| **6. Festivals**| `/festivals/:id` | `GET` | `FestivalDetailPage.tsx` (`/festivals/:id`) | `[ ] Pending` | ⏳ Pending |
-| **7. Reactions**| `/artists/add_reaction`| `POST` | Work / Original Card Reactions | `[ ] Pending` | ⏳ Pending |
-| **8. Admin** | `/admin/login` | `POST` | `AdminPage.tsx` (`/admin`) | `[ ] Pending` | ⏳ Pending |
+| **2. Profiles**| `/artists/favorite_artist` | `POST` | `ProfileHero.tsx` / `ProfilePage.tsx` | `[x] Done` | ⏳ Pending |
+| **2. Profiles**| `/artists/unfavorite_artist` | `POST` | `ProfileHero.tsx` / `ProfilePage.tsx` | `[x] Done` | ⏳ Pending |
+| **3. Originals**| `/originals/new` | `POST` | `OriginalCreatePage.tsx` (`/admin/originals/new`)| `[x] Done` | ⏳ Pending |
+| **3. Originals**| `/originals/:id` | `GET` | `OriginalPage.tsx` (`/originals/:id`) | `[x] Done` | ⏳ Pending |
+| **3. Originals**| `/originals` | `GET` | `OriginalsListPage.tsx` (`/originals`) | `[x] Done` | ⏳ Pending |
+| **4. Works** | `/works/new/:type` | `POST` | `UploadPage.tsx` (`/works/new`) | `[x] Done` | ✅ Yes |
+| **4. Works** | `/works/:id` | `GET` | `WorkPage.tsx` (`/works/:id`) | `[x] Done` | ⏳ Pending |
+| **5. Sets** | `/sets/new` | `POST` | `SetsPage.tsx` (`CreateSetModal.tsx`) | `[x] Done` | ✅ Yes |
+| **5. Sets** | `/sets/:id` | `GET` | `SetDetailPage.tsx` (`/sets/:id`) | `[x] Done` | ✅ Yes |
+| **5. Sets** | `/sets/:setId/new/discussion` | `POST` | `CreateDiscussionWidget.tsx` (`SetDetailPage.tsx`) | `[x] Done` | ✅ Yes |
+| **6. Festivals**| `/festivals/:id` | `GET` | `FestivalDetailPage.tsx` (`/festivals/:id`) | `[x] Done` | ⏳ Pending |
+| **7. Reactions**| `/artists/add_reaction`| `POST` | `PostCard.tsx` / `FoyerSwiper.tsx` / `WallPostPage.tsx` | `[x] Done` | ⏳ Pending |
+| **8. Admin** | `/auth/admin/login` | `POST` | `AdminPage.tsx` (`/admin`) | `[x] Done` | ✅ Yes |
 
 ---
 

@@ -15,7 +15,7 @@
  *   const unbind = onApiError((err) => console.log(err.message));
  *
  *   // Perform API call — response.apiError holds structured error details if !res.ok
- *   const response = await apiFetch('/auth/me');
+ *   const response = await apiFetch('/profiles/me');
  *   if (!response.ok) {
  *     console.log(response.apiError?.message);
  *   }

@@ -16,7 +16,7 @@ colors:
   outline: "rgba(255, 255, 255, 0.1)"
 typography:
   display:
-    fontFamily: Londrina Outline
+    fontFamily: Playfair Display
     fontWeight: "400"
   headline-md:
     fontFamily: Inter
@@ -84,7 +84,7 @@ The palette is rooted in deep darkness to make media the undeniable focal point,
 The typographic system creates tension between geometric modernism and dramatic display.
 
 - **Primary Sans (Inter):** Used for all functional text. Heavily utilizes extreme letter-spacing (`0.2em` to `0.3em`), `uppercase` transformations, and maximum font weights (`900` / `font-black`) for navigational elements, mimicking film credits and clapperboard text.
-- **Display (Londrina Outline):** Imported for massive, atmospheric numbers or decorative elements, providing an airy contrast to the dense sans-serif.
+- **Display (Playfair Display, Tiro Devanagari Hindi, Tiro Telugu):** Imported in `src/styles/index.css` for editorial serif titles, atmospheric display headings, and multilingual Devanagari/Telugu typography.
 
 ## Layout & Spacing
 - **Edge-to-Edge Canvas:** The core layout acts as an infinite canvas (Theatre mode), breaking traditional grid constraints to let media breathe.

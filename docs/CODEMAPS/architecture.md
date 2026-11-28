@@ -38,12 +38,15 @@ src/
 ├── main.tsx                    # React 19 DOM bootstrap
 ├── vite-env.d.ts               # Global Vite & environment typings
 ├── components/                 # Global UI primitives & shared shell elements
-│   ├── AppIcons.tsx            # Canonical icon definitions
+│   ├── icons/AppIcons.tsx      # Canonical icon definitions
+│   ├── fab/                    # Directional floating action bar & triggers
+│   ├── actions/, effects/      # Shared action buttons & visual overlays
+│   ├── recommendation/, search/, surge/, utils/
 │   ├── CinematicColorPicker.tsx# HSL/Hex palette picker for stages
-│   ├── DirectionalFAB.tsx      # Auto-hiding floating action button
 │   ├── ErrorBoundary.tsx       # Crash boundary with recovery screen
 │   ├── GlobalActionFAB.tsx     # Global action bar trigger
 │   ├── NotFoundOverlay.tsx     # 404 cinematic missing-reel view
+│   ├── PostCard.tsx, QuoteModal.tsx, RecommendationCard.tsx
 │   ├── PWAInstallPrompt.tsx    # Mobile PWA installation prompt
 │   ├── SectionHeader.tsx       # Reusable cinematic section header
 │   └── SEOHead.tsx             # Dynamic metadata, OG tags, and page titles
@@ -78,11 +81,15 @@ src/
 ├── styles/
 │   └── index.css               # Tailwind CSS v4 directives, custom scrollbars, noise
 ├── types/                      # TypeScript domain interfaces
+│   ├── index.ts                # Barrel exports
 │   ├── artists.ts              # Artist profile & social schemas
 │   ├── discussions.ts          # Thought threads and comment trees
 │   ├── foyer.ts                # Foyer artists & spotlight contracts
 │   ├── ledger.ts               # Ledger items, breakdowns, and maker attributions
 │   ├── originals.ts            # Original productions, roles, and stats
+│   ├── reactions.ts            # Reaction types & payloads
+│   ├── recommendations.ts      # Recommendation card & viewer DTOs
+│   ├── sets.ts                 # Sets & community hub DTOs
 │   ├── theatre.ts              # Theatre items, cluster definitions, slot geometries
 │   └── wall.ts                 # Artist wall posts, media attachments, reactions
 └── utils/                      # Color parsing, formatting, clipboard helpers
@@ -104,8 +111,8 @@ The primary foyer and landing experience. Composed of high-impact modular sectio
 The media engine of FrameHouse.
 - **Desktop 2D Canvas (`DesktopCanvas.tsx`):** Infinite spatial panning and zooming across cluster templates (A–D).
 - **Desktop Flow Grid (`StaticDesktopCluster.tsx`):** High-density vertical scrolling with 16×8 cluster templates (F–J).
-- **Mobile Single-Column Stream (`MobileClusterView.tsx`):** Natural aspect ratio streaming with strict zero-horizontal-overflow rules to protect mobile GPU performance.
-- **Engines (`clusterBuilder.ts` & `mobileClusterBuilder.ts`):** Deterministic bucketing into `imax`, `wide`, `vertical`, `square`, `poster`, and `script`.
+- **Mobile Cluster Grid (`MobileClusterView.tsx`):** Two-column `grid-cols-2 grid-rows-6` cluster templates (A–E, with a single `16/9` tile fallback for 1-item clusters) to protect mobile GPU performance without horizontal canvas drag.
+- **Engines (`clusterBuilder.ts` & `mobileClusterBuilder.ts`):** Deterministic bucketing by work type (`edits`, `poster`, `storyboard`, `recommendation`).
 
 ### C. Artist Stage & Studio (`src/features/profile/`)
 - **Stage Display (`ProfilePage.tsx`):** Atmospheric banner, presence score, social linkages, wall posts, and portfolio tabs.
@@ -138,7 +145,7 @@ The media engine of FrameHouse.
 
 ## 5. Architectural Invariants
 
-1. **Dark-Luxury Semantic Tokens:** Never hardcode raw hex values like `#050505` for main page backgrounds; always use `bg-surface-deep` and Tailwind CSS tokens defined in [`DESIGN.md`](file:///Users/karthikeya/Documents/Framehouse/Aera/DESIGN.md).
+1. **Dark-Luxury Semantic Tokens:** Never hardcode raw hex values like `#050505` for main page backgrounds; always use `bg-surface-deep` and Tailwind CSS tokens defined in [`DESIGN.md`](../../DESIGN.md).
 2. **Cinematic Image Cropping:** All media thumbnails and portrait images must use `object-cover object-top` to preserve face framing and cinematic horizons.
 3. **Database & Git Safeguards:** No automatic git commits or unapproved database migrations. All local edits are kept clean for user review.
 4. **Mobile Performance Guardrails:** Limit heavy CSS blurs and avoid multi-column horizontal canvas drag on mobile devices. Use CSS transforms and single-column streams.

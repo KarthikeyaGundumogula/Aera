@@ -1,77 +1,63 @@
-# FrameHouse Backend Progress Tracker
+# FrameHouse Backend & Frontend Integration Tracker
 
-This document tracks the implementation status of the **TARS** (Rust/Axum) backend and its integration with the **FrameHouse** frontend.
+This document tracks the implementation status of the **TARS** (Rust/Axum) backend and its live integration with the **Aera** (React/Vite) frontend.
 
 ---
 
 ## 🏗️ 1. Core Infrastructure
-| Feature | Status | TARS (Rust) | Frontend (FrameHouse) | Notes |
+| Feature | Status | TARS (Rust) | Frontend (Aera) | Notes |
 | :--- | :---: | :--- | :--- | :--- |
-| **Database Schema** | 🟢 | Migrations 1-5 applied | N/A | PostgreSQL + SQLx |
-| **Auth System** | 🟡 | Password hashing done | Login UI ready | Need JWT issuing/validation |
-| **CDN / S3 Integration**| 🔴 | Not Started | Presigned URL logic | Need generation logic in TARS |
-| **Deterministic Layout** | 🔴 | Not Started | Engine exists (Strict CSS Grid on FE) | Move cluster logic to Rust |
+| **Database Schema** | 🟢 | Migrations 1–19 applied | N/A | PostgreSQL / ParadeDB + SQLx |
+| **Auth System** | 🟢 | Argon2id + JWT (`auth_token`) + rotating `refresh_token` | `AuthContext.tsx` + `api.ts` 401 refresh | HttpOnly cookies (`credentials: 'include'`) |
+| **Rate Limiting & CORS** | 🟢 | `tower_governor` on `/auth/*` & `/search/*` | `src/lib/api.ts` + Vite proxy | Automatic LAN proxying supported |
+| **Deterministic Layout** | 🟢 | Serves `/theatre` & contextual feeds | `clusterBuilder.ts` & `mobileClusterBuilder.ts` | Client-side deterministic cluster packing |
 
 ---
 
 ## 🎬 2. Originals Engine
-| Feature | Status | TARS (Rust) | Frontend (FrameHouse) | Notes |
+| Feature | Status | TARS (Rust) | Frontend (Aera) | Notes |
 | :--- | :---: | :--- | :--- | :--- |
-| **Original Creation** | 🟢 | Handler + DB Atomic | Admin UI ready | Stars/Makers linkage active |
-| **Fetch All Originals** | 🟡 | Handler exists | Using Mock data | Wire `/api/originals` |
-| **Original Metadata** | 🟢 | Columns added | Header logic ready | |
-| **Stats calculation** | 🔴 | Not Started | Mock stats | presence, members, releases |
+| **Original Creation & Update** | 🟢 | `POST /originals/new`, `POST /originals/{id}/update` | `OriginalCreatePage.tsx`, `AdminOriginalModal.tsx` | Stars/Makers role management active |
+| **Fetch Originals & Detail** | 🟢 | `GET /originals`, `GET /originals/{id}`, `GET /originals/{id}/releases` | `OriginalsListPage.tsx`, `OriginalPage.tsx` | Live API (mock data removed) |
+| **Contextual Theatre** | 🟢 | `GET /originals/{id}/theatre` | `ContextualTheatrePage.tsx` | Filtered theatre view per original |
 
 ---
 
 ## 🖼️ 3. Works Engine (Artifacts)
-| Feature | Status | TARS (Rust) | Frontend (FrameHouse) | Notes |
+| Feature | Status | TARS (Rust) | Frontend (Aera) | Notes |
 | :--- | :---: | :--- | :--- | :--- |
-| **POST Edit (Video)** | 🟡 | Basic handler | Step 5 SEAL ready | Needs proper artist_id linkage |
-| **POST Poster (Image)**| 🟡 | Stub (UUID return) | Geometry step ready| Needs file storage logic |
-| **POST Script (Text)** | 🟡 | Stub (UUID return) | Upload logic ready | Needs multi-image support |
-| **GET Works (Feed)** | 🔴 | Not Started | Cluster Builder (FE)| Requires pagination + clusters |
+| **Create / Update / Delete Work** | 🟢 | `POST /works/new/{work_type}`, `POST /works/{id}/update`, `DELETE /works/{id}/delete` | `UploadStudioFlow.tsx`, `AuthContext.tsx`, `StudioWorkCard.tsx` | Supports `EDIT`, `POSTER`, `SCRIPT` |
+| **Get Work & Originals** | 🟢 | `GET /works/{id}`, `GET /works/{id}/originals` | `WorkPage.tsx`, `EditViewer`, `PosterViewer`, `StoryboardViewer` | Live API |
+| **Theatre Feed** | 🟢 | `GET /theatre`, `GET /works` | `DesktopCanvas.tsx`, `MobileCanvas.tsx`, `YoutubeReleasesSection.tsx` | Cursor-paginated feed |
 
 ---
 
-## 👤 4. Artist Vault & Presence
-| Feature | Status | TARS (Rust) | Frontend (FrameHouse) | Notes |
+## 👤 4. Artist Vault & Wall
+| Feature | Status | TARS (Rust) | Frontend (Aera) | Notes |
 | :--- | :---: | :--- | :--- | :--- |
-| **Artist Profiles** | 🟢 | Handler exists | UI Components ready | |
-| **Presence Tracking** | 🔴 | Not Started | Mock presence | logic for credit-based rank |
-| **WorkedOn Linkage** | 🟡 | Roles DB active | ArtistProfile HUD | Need JOIN query for profile |
-| **Artist Search** | 🟢 | Handler exists | PersonSearchInput | |
+| **Artist Profiles & Stage** | 🟢 | `GET /profiles/me`, `/profiles/get_profile_details/{user_name}`, `POST /artists/update_stage` | `ProfilePage.tsx`, `StudioPage.tsx` | Dual-hex `color_theme` + pan controls |
+| **Wall Posts & Reactions** | 🟢 | `GET /wall/foyer`, `POST /artists/new/wall_post`, `POST /artists/add_reaction` | `FoyerSwiper.tsx`, `PostCard.tsx`, `WallPostPage.tsx` | Delete confirmations active |
+| **Bookmarks & Stars** | 🟢 | `star_work`, `save_work`, `unsave_*`, `saved_works` | `ViewerFrame.tsx`, `SavedPage.tsx` | Live API |
 
 ---
 
-## 📒 5. Watchlist / Ledger
-| Feature | Status | TARS (Rust) | Frontend (FrameHouse) | Notes |
+## 📒 5. Watchlist / Ledger & Recommendations
+| Feature | Status | TARS (Rust) | Frontend (Aera) | Notes |
 | :--- | :---: | :--- | :--- | :--- |
-| **Fetch Watchlist** | 🔴 | Not Started | LedgerPage UI | |
-| **Add to Watchlist** | 🔴 | Not Started | AddEntry modal | |
-| **Update Entry** | 🔴 | Not Started | Edit thoughts logic | Hype vs After-thoughts |
+| **Library Entries & Sheets** | 🟢 | `GET /library`, `POST /library/new`, `POST /library/{id}/update`, `DELETE /library/{id}/delete` | `LedgerPage.tsx`, `LedgerViewer.tsx`, `LedgerEntryModal.tsx` | Surge scores & Maker/Star breakdown |
+| **Recommendations** | 🟢 | `GET /library/recommendations`, `GET /library/recommendations/{id}`, `POST /library/recommendations/new` | `RecommendationsPage.tsx`, `RecommendationViewer.tsx`, `CreateRecommendationModal.tsx` | Live API |
 
 ---
 
-## 💎 6. Social & Credits
-| Feature | Status | TARS (Rust) | Frontend (FrameHouse) | Notes |
+## 💬 6. Sets, Discussions & Festivals
+| Feature | Status | TARS (Rust) | Frontend (Aera) | Notes |
 | :--- | :---: | :--- | :--- | :--- |
-| **Give Credit** | 🔴 | Not Started | UI trigger exists | Need idempotency logic |
-| **Activity Feed** | 🔴 | Not Started | Placeholder | |
+| **Sets & Membership** | 🟢 | `GET /sets`, `POST /sets/new`, `POST /sets/join`, `DELETE /sets/{id}/leave` | `SetsPage.tsx`, `SetDetailPage.tsx` | Organizer/Admin creation |
+| **Discussions & Comments** | 🟢 | `POST /sets/{id}/new/discussion`, `POST /sets/{id}/new/comment`, delete endpoints | `CreateDiscussionWidget.tsx`, `DiscussionPage.tsx` | E2E covered in `sets_discussions.spec.ts` |
+| **Festivals** | 🟢 | `GET /festivals`, `GET /festivals/{id}`, `POST /sets/{id}/new_festival` | `FestivalStage.tsx`, `FestivalDetailPage.tsx` | Spotlight & theatre feeds |
 
 ---
 
-## 🚀 Immediate Backend TODOs (TARS)
-1. [ ] **JWT Implementation**: Add middleware to protect `POST /api/works` and `POST /api/originals`.
-2. [ ] **WorkArtist Linkage**: In `create_new_work_handler`, replace `Uuid::new_v4()` with the authenticated user's `artist_id`.
-3. [ ] **Originals Fetch**: Implement `GET /api/originals` with stats (joining `works` and `roles` counts).
-4. [ ] **Watchlist Engine**: Create `watchlist` table and basic CRUD handlers.
-5. [ ] **Cluster Builder**: Port `clusterBuilder.ts` logic to Rust for deterministic `/api/works` payload.
-
----
-
-## 🛠️ Tools Used
-- **Database**: PostgreSQL with `sqlx`
-- **API Framework**: `axum`
-- **Auth**: Argon2 password hashing
-- **Mock Sync**: `src/mock/` in FrameHouse mirrors the PRD schemas.
+## 🛠️ Stack Summary
+- **Backend (`tars`)**: Rust 2024, Axum 0.8, PostgreSQL / ParadeDB + `sqlx`, Argon2id + JWT/refresh cookies
+- **Frontend (`Aera`)**: React 19, Vite 8, TypeScript, Tailwind CSS v4, Playwright E2E (`e2e/*.spec.ts`)

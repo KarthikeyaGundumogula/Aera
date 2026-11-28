@@ -16,13 +16,13 @@ Whether a creator is publishing a full-scale **Original production**, a synchron
 
 | Space | Route | Purpose & Experience |
 | :--- | :--- | :--- |
-| **The Hall** | [`/`](file:///Users/karthikeya/Documents/Framehouse/Aera/src/features/hall/HallPage.tsx) | The grand entrance. Features live artist dispatch walls, top original premieres, festival spotlights, YouTube showcases, community thoughts, and curator recommendations. |
-| **The Theatre** | [`/theatre`](file:///Users/karthikeya/Documents/Framehouse/Aera/src/features/theatre/TheatrePage.tsx) | The visual heart of the app. A spatial 2D infinite canvas (desktop) and focused single-column stream (mobile) powered by the **Deterministic Cluster Engine**. Supports contextual filtering via `/originals/:id/theatre`, `/sets/:id/theatre`, and `/festivals/:id/theatre`. |
-| **Originals** | [`/originals`](file:///Users/karthikeya/Documents/Framehouse/Aera/src/features/originals/OriginalsListPage.tsx) | Comprehensive production dossiers featuring full release schedules, trailers, loglines, star/maker attachments, and affiliated contextual feeds. |
-| **Artist Stage & Studio** | [`/profile/:id`](file:///Users/karthikeya/Documents/Framehouse/Aera/src/features/profile/ProfilePage.tsx) & [`/studio`](file:///Users/karthikeya/Documents/Framehouse/Aera/src/features/profile/StudioPage.tsx) | Creator headquarters. Includes interactive Pan X/Y portrait positioning, customizable dual-hex atmospheric aura grading (`color_theme`), wall posts, and creative asset management. |
-| **Sets & Festivals** | [`/sets`](file:///Users/karthikeya/Documents/Framehouse/Aera/src/features/sets/SetsPage.tsx) & [`/festivals/:id`](file:///Users/karthikeya/Documents/Framehouse/Aera/src/features/festivals/FestivalDetailPage.tsx) | Curated community collectives, film festivals, competitions, and threaded discussion arenas (`/discussions/:id`). |
-| **The Ledger** | [`/ledger`](file:///Users/karthikeya/Documents/Framehouse/Aera/src/features/ledger/LedgerPage.tsx) & [`/ledger/:id`](file:///Users/karthikeya/Documents/Framehouse/Aera/src/features/ledger/LedgerViewer.tsx) | Editorial film breakdown dossiers separating directorial makers from on-screen stars, with watchlist curation and author management. |
-| **Works Viewer** | [`/works/:id`](file:///Users/karthikeya/Documents/Framehouse/Aera/src/features/works/WorkPage.tsx) | Dedicated full-viewport cinematic player for Edits (video), Posters (graphic), and Scripts (screenplay readers) with reactions and tags. |
+| **The Hall** | [`/`](./src/features/hall/HallPage.tsx) | The grand entrance. Features live artist dispatch walls, top original premieres, festival spotlights, YouTube showcases, community thoughts, and curator recommendations. |
+| **The Theatre** | [`/theatre`](./src/features/theatre/TheatrePage.tsx) | The visual heart of the app. A spatial 2D infinite canvas (desktop) and 2-column mobile cluster grid (mobile) powered by the **Deterministic Cluster Engine**. Supports contextual filtering via `/originals/:id/theatre`, `/sets/:id/theatre`, and `/festivals/:id/theatre`. |
+| **Originals** | [`/originals`](./src/features/originals/OriginalsListPage.tsx) | Comprehensive production dossiers featuring full release schedules, trailers, loglines, star/maker attachments, and affiliated contextual feeds. |
+| **Artist Stage & Studio** | [`/profile/:profileId`](./src/features/profile/ProfilePage.tsx) & [`/studio`](./src/features/profile/StudioPage.tsx) | Creator headquarters. Includes interactive Pan X/Y portrait positioning, customizable dual-hex atmospheric aura grading (`color_theme`), wall posts, and creative asset management. |
+| **Sets & Festivals** | [`/sets`](./src/features/sets/SetsPage.tsx) & [`/festivals/:id`](./src/features/festivals/FestivalDetailPage.tsx) | Curated community collectives, film festivals, competitions, and threaded discussion arenas (`/discussions/:discussionId` & `/sets/:setId/discussions/:discussionId`). |
+| **The Ledger** | [`/ledger`](./src/features/ledger/LedgerPage.tsx) & [`/ledger/:id`](./src/features/ledger/LedgerViewer.tsx) | Editorial film breakdown dossiers separating directorial makers from on-screen stars, with watchlist curation and author management. |
+| **Works Viewer** | [`/works/:id`](./src/features/works/WorkPage.tsx) | Dedicated full-viewport cinematic player for Edits (video), Posters (graphic), and Scripts (screenplay readers) with reactions and tags. |
 
 ---
 
@@ -83,10 +83,10 @@ src/
 ## 🧠 Key Architecture Concepts
 
 ### 1. Deterministic Cluster Engine
-Rather than presenting a predictable, uniform grid, FrameHouse categorizes incoming media based on its category and native aspect ratio (`imax`, `wide`, `vertical`, `square`, `poster`, `script`). It then deterministically packs these into asymmetrical cinematic cluster templates (Templates A–J).
-- **Desktop**: Renders an infinite 2D canvas or structured flow mode.
-- **Mobile**: Transforms cleanly into a strict single-column stream to preserve image aspect ratios and conserve GPU fill rate.
-- *Detailed specification:* [`docs/theatre-layout-engine.md`](file:///Users/karthikeya/Documents/Framehouse/Aera/docs/theatre-layout-engine.md) & [`docs/CODEMAPS/layouts.md`](file:///Users/karthikeya/Documents/Framehouse/Aera/docs/CODEMAPS/layouts.md).
+Rather than presenting a predictable, uniform grid, FrameHouse categorizes incoming media by work type (`edits`, `poster`, `storyboard`, `recommendation`) and deterministically packs items into asymmetrical cinematic cluster templates.
+- **Desktop**: Renders an infinite 2D canvas (Templates A–D) or structured 16×8 flow mode (Templates F–J).
+- **Mobile**: Renders a 2-column `grid-cols-2 grid-rows-6` cluster grid (Templates A–E, with a single `16/9` tile fallback for 1-item clusters) to preserve framing and conserve GPU fill rate.
+- *Detailed specification:* [`docs/theatre-layout-engine.md`](./docs/theatre-layout-engine.md) & [`docs/CODEMAPS/layouts.md`](./docs/CODEMAPS/layouts.md).
 
 ### 2. Atmospheric Stage Color Themes (`color_theme`)
 Every artist profile has a dual-hex color signature: `#HEX_TEXT,#HEX_BG` (e.g. `#FAC107,#0F1A42`).
@@ -103,7 +103,7 @@ The API layer automatically adapts between environments:
 
 ## 🎨 Design Philosophy & Tokens
 
-FrameHouse follows a **Cinematic Dark-Luxury** aesthetic (see [`DESIGN.md`](file:///Users/karthikeya/Documents/Framehouse/Aera/DESIGN.md)):
+FrameHouse follows a **Cinematic Dark-Luxury** aesthetic (see [`DESIGN.md`](./DESIGN.md)):
 - **Deep Black Backgrounds**: Always use the semantic token `bg-surface-deep` (`#050505`) rather than arbitrary hex values.
 - **Image Cropping Invariant**: All film stills, posters, and avatars MUST use `object-cover object-top` to preserve face framing and cinematic horizons.
 - **Micro-Interactions**: Smooth 400ms cubic-bezier transitions, subtle film-grain overlays, and glowing interactive hover states.
@@ -145,8 +145,8 @@ The application will be live at `http://localhost:3000` (and bound to `0.0.0.0` 
 
 ## 📚 Further Reading
 
-- [Design System & Palette Tokens](file:///Users/karthikeya/Documents/Framehouse/Aera/DESIGN.md)
-- [Engineering Rules & Invariants](file:///Users/karthikeya/Documents/Framehouse/Aera/RULES.md)
-- [Architecture Codemap](file:///Users/karthikeya/Documents/Framehouse/Aera/docs/CODEMAPS/architecture.md)
+- [Design System & Palette Tokens](./DESIGN.md)
+- [Engineering Rules & Invariants](./RULES.md)
+- [Architecture Codemap](./docs/CODEMAPS/architecture.md)
 - [Theatre Layouts Codemap](file:///Users/karthikeya/Documents/Framehouse/Aera/docs/CODEMAPS/layouts.md)
 - [Theatre Layout Engine Specification](file:///Users/karthikeya/Documents/Framehouse/Aera/docs/theatre-layout-engine.md)

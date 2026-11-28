@@ -1,8 +1,8 @@
 # 📋 TARS API Integration & Progress Checklist
 
 > **Workspace**: `Aera` (Frontend) & `tars` (Rust Backend)  
-> **Last Updated**: July 28, 2026  
-> **Status Overview**: 15 Endpoints Fully Integrated & Verified with E2E Test Suite (100% Pass)
+> **Last Updated**: November 28, 2026  
+> **Status Overview**: Core `GET` & Mutation Flows Integrated Across All Major Domains (Mock Data Removed; 6 Playwright E2E Spec Files / 21 Tests)
 
 ---
 
@@ -22,38 +22,38 @@
 
 
 ### C. Originals Registry (`/originals`)
-- [ ] `GET /originals` — List All Originals Titles (Theatre & Hall feed)  
-  - **Status**: ⏳ Needed for Originals Feed
-- [ ] `GET /originals/{original_id}` — Fetch Single Original Details, Stars, Makers & Stats  
-  - **Status**: ⏳ Needed for Original View Page
-- [ ] `GET /originals/{original_id}/releases` — Fetch Original Release History & Asset Binaries  
-  - **Status**: ⏳ Needed for Release Player
+- [x] `GET /originals` — List All Originals Titles (Theatre & Hall feed)  
+  - **Status**: ✅ Wired (`usePaginatedOriginals.ts`, `OriginalsSearch.tsx`, `UploadPage.tsx`, `CenterFeedLayout.tsx`)
+- [x] `GET /originals/{original_id}` — Fetch Single Original Details, Stars, Makers & Stats  
+  - **Status**: ✅ Wired (`OriginalPage.tsx`, `ContextualTheatrePage.tsx`, `OriginalWorksPage.tsx`, `UploadStudioFlow.tsx`)
+- [x] `GET /originals/{original_id}/releases` — Fetch Original Release History & Asset Binaries  
+  - **Status**: ✅ Wired (`OriginalPage.tsx`)
 
 ### D. Sets & Community Hubs (`/sets`)
-- [ ] `GET /sets` — List All Set Communities (Set Registry `/sets`)  
-  - **Status**: ⏳ Needed for Sets Grid Feed
-- [ ] `GET /sets/{set_id}` — Fetch Single Set Details, Curator, Active Festival & Members  
-  - **Status**: ⏳ Needed for Set Detail View
-- [ ] `GET /sets/{set_id}/discussions` — Fetch Discussion Posts & Comments for a Set  
-  - **Status**: ⏳ Needed for Set Wall & Discussions
+- [x] `GET /sets` — List All Set Communities (Set Registry `/sets`)  
+  - **Status**: ✅ Wired (`usePaginatedSets.ts`, verified in `e2e/sets_discussions.spec.ts`)
+- [x] `GET /sets/{set_id}` — Fetch Single Set Details, Curator, Active Festival & Members  
+  - **Status**: ✅ Wired (`SetDetailPage.tsx`, `ContextualTheatrePage.tsx`, verified in `e2e/sets_discussions.spec.ts`)
+- [x] `GET /sets/{set_id}/discussions` — Fetch Discussion Posts & Comments for a Set  
+  - **Status**: ✅ Wired (`SetDetailPage.tsx`, `DiscussionPage.tsx`, verified in `e2e/sets_discussions.spec.ts`)
 
 ### E. Festivals & Challenges (`/festivals`)
-- [ ] `GET /festivals` — List Active & Upcoming Festivals (Festival Stage Snap Scroller)  
-  - **Status**: ⏳ Needed for Festival Stage
-- [ ] `GET /festivals/{festival_id}` — Fetch Single Festival Details, Rules, Prizes & Submissions  
-  - **Status**: ⏳ Needed for Festival Detail Page
+- [x] `GET /festivals` — List Active & Upcoming Festivals (Festival Stage Snap Scroller)  
+  - **Status**: ✅ Wired (`HallPage.tsx`, `FestivalStage.tsx`, `CenterFeedLayout.tsx`)
+- [x] `GET /festivals/{festival_id}` — Fetch Single Festival Details, Rules, Prizes & Submissions  
+  - **Status**: ✅ Wired (`FestivalDetailPage.tsx`, `ContextualTheatrePage.tsx`)
 
 ### F. Works & Media (`/works`)
-- [ ] `GET /works` — List All Works (Theatre Grid)  
-  - **Status**: ⏳ Needed for Theatre Grid
-- [ ] `GET /works/{work_id}` — Fetch Single Work Details, Author, Stars & Reactions  
-  - **Status**: ⏳ Needed for Work Modal / Page
+- [x] `GET /works` & `GET /theatre` — List Works & Theatre Grid  
+  - **Status**: ✅ Wired (`YoutubeReleasesSection.tsx`, `DesktopCanvas.tsx`, `MobileCanvas.tsx`)
+- [x] `GET /works/{work_id}` — Fetch Single Work Details, Author, Stars & Reactions  
+  - **Status**: ✅ Wired (`WorkPage.tsx`)
 
 ### G. Cinematic Library (`/library`)
-- [ ] `GET /library` — Fetch Cinematic Library Entries & Surge Scores  
-  - **Status**: ⏳ Needed for Ledger / Library Page
-- [ ] `GET /library/recommendations` — Fetch Community Recommendations  
-  - **Status**: ⏳ Needed for Recommendation Feed
+- [x] `GET /library` — Fetch Cinematic Library Entries & Surge Scores  
+  - **Status**: ✅ Wired (`LedgerPage.tsx`, `LedgerTabsZone.tsx`, `LinkedOriginalsOverlay.tsx`)
+- [x] `GET /library/recommendations` — Fetch Community Recommendations  
+  - **Status**: ✅ Wired (`RecommendationsPage.tsx`, `RecommendationModal.tsx`, `StudioPage.tsx`)
 
 ### H. System Admin & RBAC (`/admin`)
 - [ ] `GET /admin/admins` — List System Admin Accounts (`admins` table)  
@@ -133,29 +133,29 @@
   - **Status**: ⏳ Pending
 - [ ] `POST /artists/save_recommendation` — Save Recommendation  
   - **Status**: ⏳ Pending
-- [ ] `DELETE /artists/unsave_recommendation` — Unsave Recommendation  
-  - **Status**: ⏳ Pending
+- [x] `DELETE /artists/unsave_recommendation` — Unsave Recommendation  
+  - **Status**: ✅ Wired (`src/features/saved/SavedPage.tsx`)
 - [x] `POST /artists/new/wall_post` — Publish Artist Wall Post (Pin / Quote)  
   - **Status**: ✅ Completed (`src/components/QuoteModal.tsx` & `src/features/works/layouts/ViewerFrame.tsx` — payload: `{ text_line, work_id }`, text_line trimmed & max 500 chars)
-- [ ] `DELETE /artists/delete/wall_post/{resource_id}` — Delete Wall Post  
-  - **Status**: ⏳ Pending
-- [ ] `POST /artists/add_reaction` — React to Wall Post  
-  - **Status**: ⏳ Pending
-- [ ] `POST /artists/remove_reaction` — Remove Wall Post Reaction  
-  - **Status**: ⏳ Pending
+- [x] `DELETE /artists/delete/wall_post/{resource_id}` — Delete Wall Post  
+  - **Status**: ✅ Wired (`src/features/profile/ProfilePage.tsx`, `src/features/profile/StudioPage.tsx`)
+- [x] `POST /artists/add_reaction` — React to Wall Post  
+  - **Status**: ✅ Wired (`src/components/PostCard.tsx`, `src/features/hall/components/FoyerSwiper.tsx`, `src/features/profile/WallPostPage.tsx`)
+- [x] `POST /artists/remove_reaction` — Remove Wall Post Reaction  
+  - **Status**: ✅ Wired (`src/components/PostCard.tsx`, `src/features/hall/components/FoyerSwiper.tsx`, `src/features/profile/WallPostPage.tsx`)
 
 ---
 
 ## 🎬 5. Originals Registry (`/originals`)
 
-- [ ] `POST /originals/new` — Create New Original Title  
-  - **Status**: ⏳ Pending (`src/features/admin/components/AdminOriginalModal.tsx`)
-- [ ] `POST /originals/{original_id}/update` — Update Original Metadata  
-  - **Status**: ⏳ Pending
-- [ ] `POST /originals/{original_id}/new_role` — Add Star/Maker Role to Original  
-  - **Status**: ⏳ Pending
-- [ ] `DELETE /originals/{original_id}/delete_role` — Remove Role from Original  
-  - **Status**: ⏳ Pending
+- [x] `POST /originals/new` — Create New Original Title  
+  - **Status**: ✅ Wired (`src/features/admin/components/AdminOriginalModal.tsx`, `src/features/originals/OriginalCreatePage.tsx`)
+- [x] `POST /originals/{original_id}/update` — Update Original Metadata  
+  - **Status**: ✅ Wired (`src/features/admin/components/AdminOriginalModal.tsx`)
+- [x] `POST /originals/{original_id}/new_role` — Add Star/Maker Role to Original  
+  - **Status**: ✅ Wired (`src/features/admin/components/AdminOriginalModal.tsx`)
+- [x] `DELETE /originals/{original_id}/delete_role` — Remove Role from Original  
+  - **Status**: ✅ Wired (`src/features/admin/components/AdminOriginalModal.tsx`)
 - [ ] `DELETE /originals/{original_id}/delete` — Delete Original Title  
   - **Status**: ⏳ Pending
 - [ ] `POST /originals/{resource_id}/new_release/{release_type}` — Upload Release Binary/Asset  
@@ -168,26 +168,26 @@
 - [x] `POST /sets/new` — Establish New Set Community  
   - **Status**: ✅ Completed (`src/features/sets/components/CreateSetModal.tsx` & `SetsGrid.tsx`)
   - **Rules**: Restricted to logged-in user profiles with `role == 'organizer'` or `role == 'admin'`, binds `curator` to active profile ID.
-- [ ] `POST /sets/{resource_id}/new_festival` — Launch Festival Event inside Set  
-  - **Status**: ⏳ Pending
+- [x] `POST /sets/{resource_id}/new_festival` — Launch Festival Event inside Set  
+  - **Status**: ✅ Wired (`src/features/sets/SetDetailPage.tsx`)
 - [ ] `POST /sets/{resource_id}/update` — Update Set Details & Aesthetic  
   - **Status**: ⏳ Pending
-- [ ] `POST /sets/join` — Join Set as Member  
-  - **Status**: ⏳ Pending
-- [ ] `DELETE /sets/{entity_id}/leave` — Leave Set Community  
-  - **Status**: ⏳ Pending
-- [ ] `POST /sets/{entity_id}/new/discussion` — Publish Set Discussion Post  
-  - **Status**: ⏳ Pending
-- [ ] `POST /sets/{entity_id}/new/comment` — Post Discussion Comment  
-  - **Status**: ⏳ Pending
+- [x] `POST /sets/join` — Join Set as Member  
+  - **Status**: ✅ Wired (`src/features/sets/SetDetailPage.tsx`)
+- [x] `DELETE /sets/{entity_id}/leave` — Leave Set Community  
+  - **Status**: ✅ Wired (`src/features/sets/SetDetailPage.tsx`)
+- [x] `POST /sets/{entity_id}/new/discussion` — Publish Set Discussion Post  
+  - **Status**: ✅ Wired (`src/features/sets/components/CreateDiscussionWidget.tsx`, verified in `e2e/sets_discussions.spec.ts`)
+- [x] `POST /sets/{entity_id}/new/comment` — Post Discussion Comment  
+  - **Status**: ✅ Wired (`src/features/sets/DiscussionPage.tsx`, verified in `e2e/sets_discussions.spec.ts`)
 - [ ] `POST /sets/update/discussion_post/{resource_id}` — Edit Discussion Post  
   - **Status**: ⏳ Pending
 - [ ] `POST /sets/update/comment/{resource_id}` — Edit Comment  
   - **Status**: ⏳ Pending
-- [ ] `DELETE /sets/delete/discussion_post/{resource_id}` — Delete Discussion Post  
-  - **Status**: ⏳ Pending
-- [ ] `DELETE /sets/delete/comment/{resource_id}` — Delete Comment  
-  - **Status**: ⏳ Pending
+- [x] `DELETE /sets/delete/discussion_post/{resource_id}` — Delete Discussion Post  
+  - **Status**: ✅ Wired (`SetDetailPage.tsx`, `DiscussionPage.tsx`, `StudioPage.tsx`)
+- [x] `DELETE /sets/delete/comment/{resource_id}` — Delete Comment  
+  - **Status**: ✅ Wired (`DiscussionPage.tsx`)
 
 ---
 
@@ -218,20 +218,20 @@
 
 ## 📚 9. Cinematic Library & Recommendations (`/library`)
 
-- [ ] `POST /library/new` — Create Library Entry  
-  - **Status**: ⏳ Pending
-- [ ] `POST /library/{resource_id}/update` — Update Library Entry  
-  - **Status**: ⏳ Pending
+- [x] `POST /library/new` — Create Library Entry  
+  - **Status**: ✅ Wired (`LedgerPage.tsx`, `LedgerEntryModal.tsx`, `LinkedOriginalsOverlay.tsx`)
+- [x] `POST /library/{resource_id}/update` — Update Library Entry  
+  - **Status**: ✅ Wired (`LedgerViewer.tsx`, `LedgerEntryModal.tsx`, `LinkedOriginalsOverlay.tsx`)
 - [ ] `POST /library/{resource_id}/tag_work` — Tag Work in Library Entry  
   - **Status**: ⏳ Pending
-- [ ] `DELETE /library/{resource_id}/delete` — Delete Library Entry  
-  - **Status**: ⏳ Pending
-- [ ] `POST /library/recommendations/new` — Create Recommendation  
-  - **Status**: ⏳ Pending
+- [x] `DELETE /library/{resource_id}/delete` — Delete Library Entry  
+  - **Status**: ✅ Wired (`LedgerViewer.tsx`)
+- [x] `POST /library/recommendations/new` — Create Recommendation  
+  - **Status**: ✅ Wired (`CreateRecommendationModal.tsx`)
 - [ ] `POST /library/recommendations/{resource_id}/update` — Update Recommendation  
   - **Status**: ⏳ Pending
-- [ ] `DELETE /library/recommendations/{resource_id}/delete` — Delete Recommendation  
-  - **Status**: ⏳ Pending
+- [x] `DELETE /library/recommendations/{resource_id}/delete` — Delete Recommendation  
+  - **Status**: ✅ Wired (`StudioPage.tsx`)
 
 ---
 
@@ -239,10 +239,10 @@
 
 Run E2E verification anytime:
 ```bash
-npx playwright test
+npm run test:e2e
 ```
-- **Total Specs**: 12 / 12 **PASSED** (100%)
-- **TypeScript Check**: `npx tsc --noEmit` — **0 Errors**
+- **Spec Files (`e2e/`)**: 6 files (`health.spec.ts`, `auth.spec.ts`, `navigation.spec.ts`, `profile.spec.ts`, `sets_discussions.spec.ts`, `upload.spec.ts` — 21 tests total)
+- **TypeScript Check**: `npm run lint` (`tsc --noEmit`)
 
 ## ✅ Studio Page Integration (July 31, 2026)
 

@@ -2,12 +2,12 @@
 
 **Last Updated:** November 2026  
 **Key Files:** 
-- [`clusterBuilder.ts`](file:///Users/karthikeya/Documents/Framehouse/Aera/src/features/theatre/engine/clusterBuilder.ts) (Desktop 2D Cluster Engine)
-- [`mobileClusterBuilder.ts`](file:///Users/karthikeya/Documents/Framehouse/Aera/src/features/theatre/engine/mobileClusterBuilder.ts) (Mobile Responsive Engine)
-- [`TheatrePage.tsx`](file:///Users/karthikeya/Documents/Framehouse/Aera/src/features/theatre/TheatrePage.tsx) (Global Infinite Canvas)
-- [`ContextualTheatrePage.tsx`](file:///Users/karthikeya/Documents/Framehouse/Aera/src/features/theatre/ContextualTheatrePage.tsx) (Contextual Scoped Feeds)
-- [`StaticDesktopCluster.tsx`](file:///Users/karthikeya/Documents/Framehouse/Aera/src/features/theatre/components/desktop/StaticDesktopCluster.tsx) (Desktop Grid Renderer)
-- [`MobileClusterView.tsx`](file:///Users/karthikeya/Documents/Framehouse/Aera/src/features/theatre/components/mobile/MobileClusterView.tsx) (Mobile Single-Column Stream)
+- [`clusterBuilder.ts`](../../src/features/theatre/engine/clusterBuilder.ts) (Desktop 2D Cluster Engine)
+- [`mobileClusterBuilder.ts`](../../src/features/theatre/engine/mobileClusterBuilder.ts) (Mobile Cluster Engine)
+- [`TheatrePage.tsx`](../../src/features/theatre/TheatrePage.tsx) (Global Infinite Canvas)
+- [`ContextualTheatrePage.tsx`](../../src/features/theatre/ContextualTheatrePage.tsx) (Contextual Scoped Feeds)
+- [`StaticDesktopCluster.tsx`](../../src/features/theatre/components/desktop/StaticDesktopCluster.tsx) (Desktop Grid Renderer)
+- [`MobileClusterView.tsx`](../../src/features/theatre/components/mobile/MobileClusterView.tsx) (Mobile 2-Column Cluster Renderer)
 
 ## Architecture Overview
 
@@ -46,13 +46,13 @@ Used for vertical scroll sections in The Hall and Contextual Theatre views. Focu
 ### Canvas Mode (Theatre)
 Standard 12x9 units used in the full Theatre Canvas for infinite 2D exploration (Templates A-D).
 
-## 2. Mobile Cinematic Stack
+## 2. Mobile Cluster Grid
 
-To maintain visual focus on mobile devices and conserve GPU performance, the layout avoids complex 2D spatial panning in favor of a **Strict Single-Column Stream**.
+To maintain visual focus on mobile devices and conserve GPU performance, the layout avoids complex 2D spatial panning in favor of deterministic **2-Column Cluster Templates (A–E)** via `mobileClusterBuilder.ts` and `MobileClusterView.tsx`:
 
-- **Width**: `100%` viewport width.
-- **Rhythm**: One work per row (Poster, Edit, or Script).
-- **Aspect Ratio**: Naturally preserved (no cropping or stretching).
+- **Grid**: `grid-cols-2 grid-rows-6` (2 columns, 6 rows per cluster), falling back to a single `16/9` tile when a cluster has only 1 item.
+- **Templates A–E**: Mixes wide (`2x2`), poster (`1x3` / `1x2`), and square (`1x2`) slots deterministically.
+- **No Horizontal Drag**: Vertical scroll only, preserving mobile GPU performance.
 
 ## 3. The Native Interaction Model
 
@@ -79,6 +79,6 @@ We use a decentralized "Native" click model where the component itself is respon
 ```
 
 ## Related Documentation
-- [Theatre Layout Engine (Backend Guide)](file:///Users/karthikeya/Documents/Framehouse/Aera/docs/theatre-layout-engine.md)
-- [Design Tokens & Theme](file:///Users/karthikeya/Documents/Framehouse/Aera/DESIGN.md)
-- [Project Architecture Codemap](file:///Users/karthikeya/Documents/Framehouse/Aera/docs/CODEMAPS/architecture.md)
+- [Theatre Layout Engine (Backend Guide)](../theatre-layout-engine.md)
+- [Design Tokens & Theme](../../DESIGN.md)
+- [Project Architecture Codemap](./architecture.md)
