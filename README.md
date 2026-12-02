@@ -1,6 +1,6 @@
 # FrameHouse (Aera)
 
-> An immersive, dark-luxury cinematic platform for originals, edits, posters, and screenplays.
+> An immersive cinematic platform.
 
 ---
 
