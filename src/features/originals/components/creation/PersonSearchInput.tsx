@@ -53,7 +53,7 @@ export function PersonSearchInput({
       .then(async (res) => {
         if (res.ok) {
           const json = await res.json();
-          const artistHits: any[] = json.artists ?? [];
+          const artistHits: any[] = json.data?.artists ?? [];
           const mapped: ProfileEntry[] = artistHits.map((a) => ({
             id: a.id,
             name: a.stageName || a.userName,

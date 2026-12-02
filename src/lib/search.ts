@@ -178,12 +178,13 @@ export async function fetchSearchResults(
     throw new Error(msg);
   }
 
-  const data = await res.json().catch(() => ({}));
+  const json = await res.json().catch(() => ({}));
+  const payload = json?.data ?? {};
   return {
-    artists: Array.isArray(data.artists) ? data.artists : [],
-    originals: Array.isArray(data.originals) ? data.originals : [],
-    sets: Array.isArray(data.sets) ? data.sets : [],
-    works: Array.isArray(data.works) ? data.works : [],
+    artists: Array.isArray(payload.artists) ? payload.artists : [],
+    originals: Array.isArray(payload.originals) ? payload.originals : [],
+    sets: Array.isArray(payload.sets) ? payload.sets : [],
+    works: Array.isArray(payload.works) ? payload.works : [],
   };
 }
 

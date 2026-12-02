@@ -92,7 +92,7 @@ export function AdminRoleForm() {
 
       if (res.ok) {
         const data = await res.json().catch(() => ({}));
-        setAdminAccountMsg({ text: `Successfully registered new Admin '${cleanName}'! ID: ${data.id || "OK"}`, type: "success" });
+        setAdminAccountMsg({ text: `Successfully registered new Admin '${cleanName}'! ID: ${data.data?.id || "OK"}`, type: "success" });
         setAdminName("");
         setAdminPassword("");
       } else {

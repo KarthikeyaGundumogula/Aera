@@ -71,7 +71,7 @@ export function CreateSetModal({ isOpen, onClose, onCreate }: CreateSetModalProp
 
       if (res.ok) {
         const data = await res.json().catch(() => ({}));
-        const createdId = data.SetCreated || "Created";
+        const createdId = data.data?.id || "Created";
         setSuccessMessage(`Set "${formData.title}" established successfully!`);
         if (onCreate) {
           onCreate({

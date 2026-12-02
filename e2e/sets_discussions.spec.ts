@@ -52,7 +52,7 @@ test.describe('Sets & Discussions API Endpoints', () => {
     });
     expect(regRes.ok()).toBeTruthy();
     const regJson = await regRes.json();
-    const profileId = regJson.id;
+    const profileId = regJson.data?.id;
     expect(profileId).toBeDefined();
 
     // 2. Login artist
@@ -118,7 +118,7 @@ test.describe('Sets & Discussions API Endpoints', () => {
     });
     expect(createSetRes.ok()).toBeTruthy();
     const createSetJson = await createSetRes.json();
-    const setId = createSetJson.id;
+    const setId = createSetJson.data?.id;
     expect(setId).toBeDefined();
 
     // 8. Fetch Set detail (GET /sets/{set_id})
@@ -138,7 +138,7 @@ test.describe('Sets & Discussions API Endpoints', () => {
     });
     expect(createDiscRes.ok()).toBeTruthy();
     const createDiscJson = await createDiscRes.json();
-    const discussionId = createDiscJson.discussion_id;
+    const discussionId = createDiscJson.data?.id;
     expect(discussionId).toBeDefined();
 
     // 10. Fetch Discussions for the Set (GET /sets/{set_id}/discussions)
@@ -158,6 +158,6 @@ test.describe('Sets & Discussions API Endpoints', () => {
     });
     expect(createCommentRes.ok()).toBeTruthy();
     const createCommentJson = await createCommentRes.json();
-    expect(createCommentJson.comment_id).toBeDefined();
+    expect(createCommentJson.data?.id).toBeDefined();
   });
 });

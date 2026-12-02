@@ -63,7 +63,7 @@ export default function OriginalCreatePage() {
       cover_img: formData.coverImage.trim() || "https://images.unsplash.com/photo-1536440136628-849c177e76a1",
       category: "MOVIE",
       genres: parsedGenres.length > 0 ? parsedGenres : ["Action", "Drama"],
-      password: "kApten@1023",
+      password: `Orig${crypto.randomUUID().slice(0, 8)}A1!`,
       associated_with: targetAssociatedId,
       stars,
       makers,

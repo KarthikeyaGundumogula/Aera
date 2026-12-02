@@ -97,7 +97,7 @@ export function CreateDiscussionWidget({
 
       if (res.ok) {
         const json = await res.json();
-        const newId = json.discussion_id || `disc-${Date.now()}`;
+        const newId = json.data?.id || `disc-${Date.now()}`;
         const newDiscussion = {
           id: newId,
           setId: setId,

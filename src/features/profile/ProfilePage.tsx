@@ -322,7 +322,7 @@ const ProfilePage: React.FC = () => {
         });
         if (res.ok) {
           const json = await res.json();
-          const stage = json.artist_stage || json.data;
+          const stage = json.data;
           if (stage && !abortController.signal.aborted) {
             if (typeof stage.isFavorited === "boolean") {
               setIsFavorited(stage.isFavorited);

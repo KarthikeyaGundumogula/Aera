@@ -297,6 +297,13 @@ export function SetDetailPage() {
     setTimeout(() => setShowToast(false), 3500);
   };
 
+  /**
+   * Toggle membership in the current Set.
+   *
+   * WHY: Platform user roles (`organizer`, `artist`) are universal and never grant
+   * captaincy over arbitrary sets or change when joining/leaving a set.
+   * Per-set captaincy (`CURATOR`) is preserved independently on the backend.
+   */
   const handleToggleJoin = async () => {
     if (!id) return;
     if (!isJoined) {

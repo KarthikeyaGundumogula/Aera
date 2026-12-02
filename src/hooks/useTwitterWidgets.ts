@@ -124,11 +124,24 @@ export function useTwitterWidgets(srcId: string | undefined, refreshTrigger?: un
         twttr.events.bind("rendered", renderedHandler);
       }
 
-      container.innerHTML = `
-        <blockquote class="twitter-tweet" data-media-max-width="560" data-conversation="none" data-theme="dark" data-dnt="true" data-align="center">
-          <a href="https://twitter.com/x/status/${cleanTweetId}/video/1"></a>
-        </blockquote>
-      `;
+      if (!/^\d+$/.test(cleanTweetId)) {
+        container.textContent = "";
+        return;
+      }
+
+      const blockquote = document.createElement("blockquote");
+      blockquote.className = "twitter-tweet";
+      blockquote.setAttribute("data-media-max-width", "560");
+      blockquote.setAttribute("data-conversation", "none");
+      blockquote.setAttribute("data-theme", "dark");
+      blockquote.setAttribute("data-dnt", "true");
+      blockquote.setAttribute("data-align", "center");
+
+      const link = document.createElement("a");
+      link.href = `https://twitter.com/x/status/${cleanTweetId}/video/1`;
+      blockquote.appendChild(link);
+
+      container.replaceChildren(blockquote);
 
       // Helper to check if a video iframe already exists and has rendered content (>50px)
       const checkRendered = () => {

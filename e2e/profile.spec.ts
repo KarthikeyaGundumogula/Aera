@@ -58,7 +58,7 @@ test.describe('Profile & Studio E2E Integration Suite', () => {
     expect(profileRes.ok(), `GET /profiles/me failed: ${await profileRes.text()}`).toBeTruthy();
 
     const json = await profileRes.json();
-    const profile = json.data || json;
+    const profile = json.data;
 
     expect(profile.userName).toBe(data.handle);
     expect(profile.stageName).toBe(data.stage_name);
@@ -77,7 +77,7 @@ test.describe('Profile & Studio E2E Integration Suite', () => {
     expect(response.ok(), `GET /profiles/get_profile_details failed: ${await response.text()}`).toBeTruthy();
 
     const json = await response.json();
-    const stage = json.artist_stage || json.data || json;
+    const stage = json.data;
 
     expect(stage.userName).toBe(data.handle);
     expect(stage.stageName).toBe(data.stage_name);
@@ -114,7 +114,7 @@ test.describe('Profile & Studio E2E Integration Suite', () => {
     // Verify update reflected in /profiles/me
     const profileRes = await request.get(`${BACKEND_URL}/profiles/me`);
     const json = await profileRes.json();
-    const profile = json.data || json;
+    const profile = json.data;
 
     expect(profile.tagLine).toBe(updatedTagline);
     expect(profile.colorTheme).toBe(dualColorTheme);
@@ -138,7 +138,7 @@ test.describe('Profile & Studio E2E Integration Suite', () => {
 
     const profileRes = await request.get(`${BACKEND_URL}/profiles/me`);
     const profileJson = await profileRes.json();
-    const artistId = (profileJson.data || profileJson).id;
+    const artistId = profileJson.data.id;
 
     // Call 2: GET /profiles/:artist_id/works
     const worksRes = await request.get(`${BACKEND_URL}/profiles/${artistId}/works?limit=6`);

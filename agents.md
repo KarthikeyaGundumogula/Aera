@@ -8,6 +8,8 @@ This directory contains the Aera frontend codebase (React 19 + Vite + TypeScript
 3. **Prefer targeted edits** over whole-file rewrites when possible
 4. **Document in dependency order**: theatre engine → UI primitives → utilities
 5. **After any batch, run**: `npm run lint` (`tsc --noEmit`) to verify
+6. **Git Commit Approval**: Never run `git add`, `git commit`, or `git push` automatically—always ask for and get explicit user approval for the `git` CLI command before committing.
+7. **Strict Task Scope**: Never do anything extra beyond what the user explicitly requested—any extra change or update strictly requires explicit user permission first.
 
 ## Phase Plan (16 passes)
 - Pass 1: Theatre engine (17 files) — Pending `@file` headers

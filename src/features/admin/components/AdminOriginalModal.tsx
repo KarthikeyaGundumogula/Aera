@@ -44,7 +44,7 @@ export function AdminOriginalModal({ onSuccess }: AdminOriginalModalProps) {
   const [duration, setDuration] = useState("");
   const [certification, setCertification] = useState("");
   const [genres, setGenres] = useState("");
-  const [password, setPassword] = useState("kApten@1023");
+  const [password, setPassword] = useState("");
 
   // ── 2. UPDATE FORM STATE ───────────────────────────────────────────────────
   const [updateOriginalId, setUpdateOriginalId] = useState("");
@@ -105,7 +105,7 @@ export function AdminOriginalModal({ onSuccess }: AdminOriginalModalProps) {
       cover_img: DEFAULT_COVER_PLACEHOLDER,
       category: "MOVIE",
       genres: parsedGenres.length > 0 ? parsedGenres : ["Action", "Drama"],
-      password: password.trim() || "kApten@1023",
+      password: password.trim() || `Orig${crypto.randomUUID().slice(0, 8)}A1!`,
       associated_with: targetAssociated,
       duration: duration.trim() || undefined,
       certification: certification.trim() || undefined,
@@ -121,7 +121,7 @@ export function AdminOriginalModal({ onSuccess }: AdminOriginalModalProps) {
 
       if (res.ok) {
         const data = await res.json().catch(() => ({}));
-        setMessage({ text: `Original "${title}" created successfully! ID: ${data.OriginalCreated || 'OK'}`, type: "success" });
+        setMessage({ text: `Original "${title}" created successfully! ID: ${data.data?.id || 'OK'}`, type: "success" });
         setTitle("");
         setCoverImgPreview(null);
         setAssociatedWith("");
@@ -248,7 +248,7 @@ export function AdminOriginalModal({ onSuccess }: AdminOriginalModalProps) {
 
       if (res.ok) {
         const data = await res.json().catch(() => ({}));
-        setMessage({ text: `Official ${releaseType} release launched for Original! ID: ${data.OrignalReleaseCreated || 'OK'}`, type: "success" });
+        setMessage({ text: `Official ${releaseType} release launched for Original! ID: ${data.data?.releaseId || 'OK'}`, type: "success" });
         setReleaseTitle("");
         setReleaseSrcId("");
         if (onSuccess) onSuccess();

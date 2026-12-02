@@ -138,7 +138,7 @@ export const ArtistProfile = memo(
           .then(async (res) => {
             if (res.ok) {
               const json = await res.json();
-              const data: ArtistModalData = json?.artist_modal || json?.artistModal || null;
+              const data: ArtistModalData = json?.data ?? null;
               if (data) {
                 artistModalCache.set(identifier, data);
                 if (data.profileId) artistModalCache.set(data.profileId, data);

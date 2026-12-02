@@ -14,8 +14,12 @@ This is a **production-ready AI coding plugin** providing 67 specialized agents,
 
 ## Strict User Directives (Zero Exceptions)
 
+0. **Strict Task Scope (No Unrequested Changes)**:
+   - **NEVER** do anything extra beyond what the user explicitly requested.
+   - Any extra change, refactor, cleanup, or update strictly requires the user's explicit permission first.
+
 1. **Git Operations (Commit / Stage / Push)**:
-   - **NEVER** execute `git add`, `git commit`, or `git push` in any repository without explicit, direct command from the user.
+   - **NEVER** execute `git add`, `git commit`, or `git push` in any repository without explicit, direct command from the user, and always get explicit user approval for the `git` CLI command every time before committing.
    - All local code edits must be left unstaged in the working tree for the user to review, stage, commit, and push.
 
 2. **Database Schema & Migrations**:

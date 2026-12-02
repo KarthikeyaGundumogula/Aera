@@ -606,17 +606,17 @@ export function DiscussionPage() {
         );
         if (res.ok) {
           const json = await res.json();
-          const rawItems = json.data ?? (Array.isArray(json) ? json : []);
+          const rawItems = json.data ?? [];
           const items: DiscussionCommentItem[] = rawItems.map((c: any) => ({
             id: c.id,
-            discussionPostId: c.discussionPostId || c.discussion_post_id,
-            authorId: c.authorId || c.author_id,
-            authorName: c.authorName || c.author_name || "Artist",
-            authorAvatar: c.authorAvatar || c.author_avatar,
-            parentId: c.parentId || c.parent_id,
+            discussionPostId: c.discussionPostId,
+            authorId: c.authorId,
+            authorName: c.authorName || "Artist",
+            authorAvatar: c.authorAvatar,
+            parentId: c.parentId,
             content: c.content || "",
-            replyCount: c.replyCount ?? c.reply_count ?? 0,
-            createdAt: c.createdAt || c.created_at || new Date().toISOString(),
+            replyCount: c.replyCount ?? 0,
+            createdAt: c.createdAt || new Date().toISOString(),
           }));
 
           if (pageToFetch === 1) {
@@ -686,7 +686,7 @@ export function DiscussionPage() {
 
       if (res.ok) {
         const json = await res.json().catch(() => null);
-        const realCommentId = json?.comment_id || json?.data?.comment_id || json?.id;
+        const realCommentId = json?.data?.id;
         return {
           ...optimisticReply,
           id: realCommentId || tempReplyId,
@@ -768,7 +768,7 @@ export function DiscussionPage() {
 
       if (res.ok) {
         const json = await res.json().catch(() => null);
-        const realCommentId = json?.comment_id || json?.data?.comment_id || json?.id;
+        const realCommentId = json?.data?.id;
         if (realCommentId) {
           setTopComments((prev) =>
             prev.map((c) => (c.id === tempId ? { ...c, id: realCommentId } : c))

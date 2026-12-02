@@ -313,7 +313,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = useCallback(async (username: string, password?: string): Promise<boolean> => {
     const cleanUsername = username.trim().toLowerCase();
-    const loginPassword = password || "kApten@1023";
+    const loginPassword = password ?? "";
+    if (!loginPassword) {
+      return false;
+    }
 
     try {
       const res = await apiFetch("/auth/login", {
@@ -357,7 +360,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const register = useCallback(async (artist: OriginalArtist, password?: string): Promise<boolean> => {
     const cleanHandle = (artist.userName || artist.name).trim().toLowerCase().replace(/[^a-z0-9_]/g, "") || "artist_handle";
-    const regPassword = password || "kApten@1023";
+    const regPassword = password ?? "";
+    if (!regPassword) {
+      return false;
+    }
     const stageName = artist.name.trim().toLowerCase().replace(/[^a-z\u0C00-\u0C7F ]/g, "").replace(/\s+/g, " ").trim().slice(0, 15) || "artist stage";
 
     const payload: Record<string, unknown> = {

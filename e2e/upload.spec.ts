@@ -42,7 +42,7 @@ test.describe('Work Upload Flow Integration Tests', () => {
     });
     expect(regUploaderRes.ok()).toBeTruthy();
     const uploaderJson = await regUploaderRes.json();
-    const uploaderId = uploaderJson.id;
+    const uploaderId = uploaderJson.data?.id;
     expect(uploaderId).toBeDefined();
 
     const loginUploaderRes = await request.post(`${BACKEND_URL}/auth/login`, {
@@ -59,7 +59,7 @@ test.describe('Work Upload Flow Integration Tests', () => {
     });
     expect(regPanelistRes.ok()).toBeTruthy();
     const panelistJson = await regPanelistRes.json();
-    const panelistId = panelistJson.id;
+    const panelistId = panelistJson.data?.id;
     expect(panelistId).toBeDefined();
 
     // 3. Admin login to promote uploader to organizer
@@ -127,14 +127,14 @@ test.describe('Work Upload Flow Integration Tests', () => {
     });
     expect(stdYoutubeUploadRes.ok()).toBeTruthy();
     const stdYoutubeUploadJson = await stdYoutubeUploadRes.json();
-    expect(stdYoutubeUploadJson.id).toBeDefined();
+    expect(stdYoutubeUploadJson.data?.id).toBeDefined();
 
     const stdTwitterUploadRes = await request.post(`${BACKEND_URL}/works/new/EDIT`, {
       data: twitterEditPayload,
     });
     expect(stdTwitterUploadRes.ok()).toBeTruthy();
     const stdTwitterUploadJson = await stdTwitterUploadRes.json();
-    expect(stdTwitterUploadJson.id).toBeDefined();
+    expect(stdTwitterUploadJson.data?.id).toBeDefined();
 
     // 5. Create a Set
     const setName = `Film School Collective ${ALPHA_SUFFIX}`;
@@ -148,7 +148,7 @@ test.describe('Work Upload Flow Integration Tests', () => {
     });
     expect(createSetRes.ok()).toBeTruthy();
     const createSetJson = await createSetRes.json();
-    const setId = createSetJson.id;
+    const setId = createSetJson.data?.id;
     expect(setId).toBeDefined();
 
     // ─── Test 2: Set-Specific Upload (POST /sets/{set_id}/new/work/EDIT) ───
@@ -157,14 +157,14 @@ test.describe('Work Upload Flow Integration Tests', () => {
     });
     expect(setYoutubeUploadRes.ok()).toBeTruthy();
     const setYoutubeUploadJson = await setYoutubeUploadRes.json();
-    expect(setYoutubeUploadJson.id || setYoutubeUploadJson.workId || setYoutubeUploadJson.work_id).toBeDefined();
+    expect(setYoutubeUploadJson.data?.id).toBeDefined();
 
     const setTwitterUploadRes = await request.post(`${BACKEND_URL}/sets/${setId}/new/work/EDIT`, {
       data: twitterEditPayload,
     });
     expect(setTwitterUploadRes.ok()).toBeTruthy();
     const setTwitterUploadJson = await setTwitterUploadRes.json();
-    expect(setTwitterUploadJson.id || setTwitterUploadJson.workId || setTwitterUploadJson.work_id).toBeDefined();
+    expect(setTwitterUploadJson.data?.id).toBeDefined();
 
     // 6. Create a Festival (under the Set, listing TEST_PANELIST as a panelist)
     const festName = `Visual Vision Film Festival ${ALPHA_SUFFIX}`;
@@ -185,7 +185,7 @@ test.describe('Work Upload Flow Integration Tests', () => {
     });
     expect(createFestRes.ok()).toBeTruthy();
     const createFestJson = await createFestRes.json();
-    const festivalId = createFestJson.id;
+    const festivalId = createFestJson.data?.id;
     expect(festivalId).toBeDefined();
 
     // ─── Test 3: Festival Panelist Upload (POST /festivals/{festival_id}/panelist/new/EDIT) ───
@@ -205,7 +205,7 @@ test.describe('Work Upload Flow Integration Tests', () => {
     );
     expect(panelistUploadRes.ok()).toBeTruthy();
     const panelistUploadJson = await panelistUploadRes.json();
-    expect(panelistUploadJson.id).toBeDefined();
+    expect(panelistUploadJson.data?.id).toBeDefined();
 
     // ─── Test 4: Festival Member Upload (POST /festivals/{festival_id}/member/new/EDIT) ───
     const reloginUploaderRes2 = await request.post(`${BACKEND_URL}/auth/login`, {
@@ -224,6 +224,6 @@ test.describe('Work Upload Flow Integration Tests', () => {
     );
     expect(memberUploadRes.ok()).toBeTruthy();
     const memberUploadJson = await memberUploadRes.json();
-    expect(memberUploadJson.id || memberUploadJson.workId || memberUploadJson.work_id).toBeDefined();
+    expect(memberUploadJson.data?.id).toBeDefined();
   });
 });
