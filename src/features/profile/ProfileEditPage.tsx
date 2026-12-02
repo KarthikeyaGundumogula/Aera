@@ -1,9 +1,9 @@
+import { useEffect } from "react";
 import { motion } from "motion/react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Sparkles } from "lucide-react";
 import { ProfileEditCard } from "./components/ProfileEditCard";
 import { useAuth } from "../../context/AuthContext";
-import type { OriginalArtist } from "../../types";
 
 /**
  * ProfileEditPage — "Profile Editor"
@@ -13,8 +13,13 @@ export default function ProfileEditPage() {
   const navigate = useNavigate();
   const { currentArtist, updateProfile } = useAuth();
 
+  useEffect(() => {
+    if (!currentArtist) {
+      navigate("/", { replace: true });
+    }
+  }, [currentArtist, navigate]);
+
   if (!currentArtist) {
-    navigate("/");
     return null;
   }
 
@@ -70,9 +75,11 @@ export default function ProfileEditPage() {
         {/* ─── Stage Edit Card ─────────────────────────────────────── */}
         <ProfileEditCard 
           artist={currentArtist} 
-          onSave={(updated) => {
-            updateProfile(updated);
-            navigate("/profile"); // optional: go back to profile or stay
+          onSave={async (updated) => {
+            const ok = await updateProfile(updated);
+            if (ok) {
+              navigate(`/profile/${currentArtist.userName || currentArtist.id}`);
+            }
           }} 
         />
 
