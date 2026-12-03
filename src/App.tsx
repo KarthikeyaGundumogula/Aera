@@ -20,6 +20,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { GlobalActionFAB } from "@/components/GlobalActionFAB";
 import { PWAInstallPrompt } from "@/components/PWAInstallPrompt";
 import { SEOHead } from "@/components/SEOHead";
+import { AuthRequiredToast } from "@/components/AuthRequiredToast";
 
 import {
   // Hall
@@ -216,6 +217,7 @@ export default function App() {
           <SEOHead />
           <AppRoutes />
           <GlobalActionFAB />
+          <AuthRequiredToast />
           <PWAInstallPrompt />
         </BrowserRouter>
       </RecommendationProvider>

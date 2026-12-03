@@ -1100,17 +1100,6 @@ export function LedgerViewer() {
             }
             variant="ledger"
           />
-
-          {isAuthor && (
-            <button
-              onClick={() => setIsDeleteModalOpen(true)}
-              className="p-2 rounded-xl bg-black/70 backdrop-blur-xl border border-white/10 hover:border-red-500/40 text-white/50 hover:text-red-400 hover:bg-red-500/10 transition-all cursor-pointer flex items-center justify-center"
-              title="Delete Ledger Entry"
-              aria-label="Delete Ledger Entry"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-            </button>
-          )}
         </div>
       </div>
 

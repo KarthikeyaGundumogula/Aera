@@ -1,6 +1,6 @@
-import { useId } from "react";
+import { useId, useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Users, Heart, Share2, Instagram, Twitter, Youtube } from "lucide-react";
+import { Users, Heart, Share2, Instagram, Twitter, Youtube, ShieldAlert, Info } from "lucide-react";
 import { SpiritIcon } from "../../../components/icons/AppIcons";
 import { FavoriteButton } from "../../../components/FavoriteButton";
 import { ArtistAvatar } from "../../../components/ArtistAvatar";
@@ -28,6 +28,7 @@ interface ProfileHeroProps {
   };
   hideMetrics?: boolean;
   hideActions?: boolean;
+  isUnclaimed?: boolean;
   onImagePositionChange?: (pos: string) => void;
   leftFlankContent?: React.ReactNode;
 }
@@ -52,10 +53,33 @@ export function ProfileHero({
   portraitOverlay,
   hideMetrics = false,
   hideActions = false,
+  isUnclaimed = false,
   onImagePositionChange,
   leftFlankContent,
 }: ProfileHeroProps & { portraitOverlay?: React.ReactNode }) {
   const gradientId = `profileHeroGradient-${useId()}`;
+  const [showUnclaimedInfo, setShowUnclaimedInfo] = useState(false);
+  const unclaimedBadgeRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!showUnclaimedInfo) return;
+    const handleOutside = (e: MouseEvent | TouchEvent) => {
+      if (unclaimedBadgeRef.current && !unclaimedBadgeRef.current.contains(e.target as Node)) {
+        setShowUnclaimedInfo(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowUnclaimedInfo(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("touchstart", handleOutside);
+    document.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("touchstart", handleOutside);
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, [showUnclaimedInfo]);
   const isUuid = (str?: string) => typeof str === "string" && /^[0-9a-fA-F-]{36}$/.test(str.trim());
   const cleanHandleStr = handle && !isUuid(handle)
     ? (handle.startsWith("@") ? handle : `@${handle}`)
@@ -198,6 +222,37 @@ export function ProfileHero({
           >
             {tagline || "The Art of Cinema"}
           </p>
+
+          {isUnclaimed && (
+            <div ref={unclaimedBadgeRef} className="relative inline-flex items-center pt-1">
+              <button
+                type="button"
+                onClick={() => setShowUnclaimedInfo((prev) => !prev)}
+                aria-expanded={showUnclaimedInfo}
+                aria-label="Unclaimed profile info"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 hover:bg-amber-500/15 border border-amber-500/30 text-[9px] font-black uppercase tracking-[0.25em] text-amber-300 transition-colors cursor-pointer"
+              >
+                <ShieldAlert className="w-3 h-3 text-amber-400" />
+                <span>Unclaimed Profile</span>
+                <Info className="w-3 h-3 text-amber-300/80 ml-0.5" />
+              </button>
+
+              <AnimatePresence>
+                {showUnclaimedInfo && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -4, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -4, scale: 0.96 }}
+                    transition={{ duration: 0.16, ease: "easeOut" }}
+                    role="tooltip"
+                    className="absolute top-full left-1/2 -translate-x-1/2 mt-2 z-50 w-64 sm:w-72 px-3.5 py-2.5 rounded-xl bg-black/90 backdrop-blur-xl border border-amber-500/25 shadow-[0_12px_32px_rgba(0,0,0,0.65)] text-[11px] text-white/75 leading-relaxed text-center"
+                  >
+                    This profile is seeded from film credits and has not been claimed by the artist yet.
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          )}
         </div>
 
         {/* Bottom Half: Centered Metrics & Actions Row */}

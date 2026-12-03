@@ -189,6 +189,67 @@ async function processApiError(
   return errorDetail;
 }
 
+// ─── Auth Session Guard ───────────────────────────────────────────────────────
+
+let isAuthenticatedSession = false;
+
+/**
+ * Syncs the current authentication state from AuthContext so `apiFetch` can
+ * block unauthenticated mutation requests before they leave the browser.
+ */
+export function setAuthenticatedState(authenticated: boolean): void {
+  isAuthenticatedSession = authenticated;
+}
+
+export interface AuthRequiredDetail {
+  operation: string;
+  path: string;
+  method: string;
+  message: string;
+}
+
+function describeMutationOperation(path: string, method: string): string {
+  const clean = path.split('?')[0].toLowerCase();
+
+  if (clean.includes('/add_reaction')) return 'React to Post';
+  if (clean.includes('/remove_reaction')) return 'Remove Reaction';
+  if (clean.includes('/save_wall_post')) return 'Save Wall Post';
+  if (clean.includes('/unsave_wall_post')) return 'Unsave Wall Post';
+  if (clean.includes('/save_work')) return 'Save Work';
+  if (clean.includes('/unsave_work')) return 'Unsave Work';
+  if (clean.includes('/save_recommendation')) return 'Save Recommendation';
+  if (clean.includes('/unsave_recommendation')) return 'Unsave Recommendation';
+  if (clean.includes('/favorite_artist')) return 'Favorite Artist';
+  if (clean.includes('/unfavorite_artist')) return 'Unfavorite Artist';
+  if (clean.includes('/favorite_original')) return 'Favorite Original';
+  if (clean.includes('/unfavorite_original')) return 'Unfavorite Original';
+  if (clean.includes('/new/wall_post')) return 'Post to Wall';
+  if (clean.includes('/delete/wall_post')) return 'Delete Wall Post';
+  if (clean.includes('/update_stage')) return 'Update Profile';
+  if (clean.includes('/recommendations/new')) return 'Write Recommendation';
+  if (clean.includes('/recommendations/') && clean.includes('/delete')) return 'Delete Recommendation';
+  if (clean.includes('/recommendations/') && clean.includes('/boost')) return 'Boost Recommendation';
+  if (clean.includes('/library/new')) return 'Add to Library';
+  if (clean.includes('/library/') && clean.includes('/update')) return 'Update Library Entry';
+  if (clean.includes('/library/') && clean.includes('/delete')) return 'Delete Library Entry';
+  if (clean.includes('/works/new')) return 'Publish Work';
+  if (clean.includes('/works/') && clean.includes('/update')) return 'Update Work';
+  if (clean.includes('/works/') && clean.includes('/delete')) return 'Delete Work';
+  if (clean.includes('/works/') && clean.includes('/star')) return 'Star Work';
+  if (clean.includes('/sets/new')) return 'Create Set';
+  if (clean.includes('/new/discussion')) return 'Start Discussion';
+  if (clean.includes('/new/comment')) return 'Post Comment';
+  if (clean.includes('/delete/discussion_post')) return 'Delete Discussion';
+  if (clean.includes('/delete/comment')) return 'Delete Comment';
+  if (clean.includes('/originals/new')) return 'Create Original';
+  if (clean.includes('/originals/') && clean.includes('/update')) return 'Update Original';
+  if (clean.includes('/festivals/')) return 'Update Festival';
+
+  if (method === 'DELETE') return 'Delete Item';
+  if (method === 'PUT' || method === 'PATCH') return 'Update Item';
+  return 'Submit Action';
+}
+
 // ─── Refresh Token Queue & Flow ───────────────────────────────────────────────
 
 let refreshPromise: Promise<boolean> | null = null;
@@ -261,6 +322,47 @@ export async function apiFetch(
 ): Promise<ApiResponse> {
   const url = apiUrl(path);
   const method = (options?.method ?? 'GET').toUpperCase();
+  const isReadOnly = method === 'GET' || method === 'HEAD' || method === 'OPTIONS';
+  const isAuthEndpoint = /^\/?auth\//i.test(path);
+  const hasAdminSession =
+    typeof sessionStorage !== 'undefined' &&
+    Boolean(sessionStorage.getItem('tars_admin_session'));
+
+  // Block all non-read-only, non-auth requests when the user is not logged in
+  if (!isReadOnly && !isAuthEndpoint && !isAuthenticatedSession && !hasAdminSession) {
+    const operation = describeMutationOperation(path, method);
+    const message = `You are not logged in to perform "${operation}"`;
+
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent<AuthRequiredDetail>('aera:auth-required', {
+          detail: { operation, path, method, message },
+        })
+      );
+    }
+
+    const blockedResponse: ApiResponse = new Response(
+      JSON.stringify({ success: false, error: message }),
+      {
+        status: 401,
+        statusText: 'Unauthorized',
+        headers: { 'Content-Type': 'application/json' },
+      }
+    );
+
+    blockedResponse.apiError = {
+      path,
+      url,
+      method,
+      status: 401,
+      statusText: 'Unauthorized',
+      message,
+      timestamp: new Date().toISOString(),
+    };
+
+    return blockedResponse;
+  }
+
   const mergedOptions: RequestInit = {
     ...DEFAULT_OPTIONS,
     ...options,

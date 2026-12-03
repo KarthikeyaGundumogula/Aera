@@ -22,7 +22,7 @@
  */
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from "react";
 import { OriginalArtist, TheatreItem } from "../types";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, setAuthenticatedState } from "@/lib/api";
 import { DEFAULT_AVATAR_PLACEHOLDER } from "@/constants/placeholders";
 
 /**
@@ -241,9 +241,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [userWorks, setUserWorks] = useState<TheatreItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
+  useEffect(() => {
+    setAuthenticatedState(Boolean(currentArtist));
+  }, [currentArtist]);
+
   // Clear authentication state if session refresh fails
   useEffect(() => {
     const handleAuthExpired = () => {
+      setAuthenticatedState(false);
       setCurrentArtist(null);
       setUserWorks([]);
     };
@@ -257,6 +262,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshProfile = useCallback(async (): Promise<OriginalArtist | null> => {
     const artist = await fetchMyProfile();
+    setAuthenticatedState(Boolean(artist));
     setCurrentArtist(artist);
     return artist;
   }, []);

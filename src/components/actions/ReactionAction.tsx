@@ -36,28 +36,38 @@ export const ReactionAction: React.FC<ReactionActionProps> = ({
   const [recentEmojis, setRecentEmojis] = useState<ReactionId[]>(DEFAULT_QUICK_REACTIONS);
   const containerRef = useRef<HTMLDivElement>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
+  const fullPickerRef = useRef<HTMLDivElement>(null);
   const [horizontalShift, setHorizontalShift] = useState(0);
   const [openDownward, setOpenDownward] = useState(false);
 
-  // Close picker when clicking outside
+  // Close picker when clicking outside or pressing Escape
   useEffect(() => {
     if (!showPicker && !showFullPicker) return;
     const handleDocumentClick = (e: MouseEvent | TouchEvent) => {
       const target = e.target as Node;
       if (
-        containerRef.current && 
+        containerRef.current &&
         !containerRef.current.contains(target) &&
-        (!pickerRef.current || !pickerRef.current.contains(target))
+        (!pickerRef.current || !pickerRef.current.contains(target)) &&
+        (!fullPickerRef.current || !fullPickerRef.current.contains(target))
       ) {
+        setShowPicker(false);
+        setShowFullPicker(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
         setShowPicker(false);
         setShowFullPicker(false);
       }
     };
     document.addEventListener("mousedown", handleDocumentClick);
     document.addEventListener("touchstart", handleDocumentClick);
+    document.addEventListener("keydown", handleKeyDown);
     return () => {
       document.removeEventListener("mousedown", handleDocumentClick);
       document.removeEventListener("touchstart", handleDocumentClick);
+      document.removeEventListener("keydown", handleKeyDown);
     };
   }, [showPicker, showFullPicker]);
 
@@ -138,9 +148,10 @@ export const ReactionAction: React.FC<ReactionActionProps> = ({
   const renderOverlappedMetrics = (sizeClass = "w-[18px] h-[18px] text-[9px]") => {
     if (count === undefined || count <= 0) return null;
 
-    const visibleMetrics = [activeReaction, ...recentEmojis.slice(0, 3)]
-      .filter((r, i, arr) => r && arr.indexOf(r) === i)
-      .slice(0, 3);
+    const maxBadges = Math.min(count, 3);
+    const visibleMetrics = [activeReaction, ...recentEmojis]
+      .filter((r, i, arr): r is string => Boolean(r) && arr.indexOf(r) === i)
+      .slice(0, maxBadges);
 
     return (
       <div className="flex -space-x-1.5 items-center">
@@ -173,7 +184,9 @@ export const ReactionAction: React.FC<ReactionActionProps> = ({
             <span className={`text-[11px] font-medium truncate transition-colors ${
               isActive ? "text-amber-400/90 group-hover:text-amber-300 font-semibold" : "text-white/40 group-hover:text-white/60"
             }`}>
-              {count && count > 0 ? `${count} Reactions` : "Add a reaction..."}
+              {count && count > 0
+                ? `${count} ${count === 1 ? "Reaction" : "Reactions"}`
+                : "Add a reaction..."}
             </span>
           </div>
           
@@ -333,8 +346,9 @@ export const ReactionAction: React.FC<ReactionActionProps> = ({
           }}
           onPointerDown={(e) => e.stopPropagation()}
         >
-          <div 
-            className="relative shadow-2xl" 
+          <div
+            ref={fullPickerRef}
+            className="relative shadow-2xl"
             onClick={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
           >

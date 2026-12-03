@@ -20,7 +20,6 @@ import { Logo } from "../../components/Logo";
 import { ProfileNav } from "../../components/ProfileNav";
 import { ProfileHero } from "../shared/profile/ProfileHero";
 import { WallFeed } from "./components/WallFeed";
-import { ConfirmDeleteModal } from "../shared/modals/ConfirmDeleteModal";
 import { useAuth, parseColorTheme } from "../../context/AuthContext";
 import { apiFetch } from "@/lib/api";
 import type { TheatreItem, Original } from "../../types";
@@ -150,6 +149,7 @@ interface ProfileDisplayData {
   spirit: string;
   favoritesCount: string;
   type: "ARTIST" | "STAR" | "MAKER";
+  isClaimed?: boolean;
   socials?: {
     instagram?: string;
     twitter?: string;
@@ -169,10 +169,27 @@ const ProfilePage: React.FC = () => {
   const [isFavorited, setIsFavorited] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get("tab")?.toUpperCase();
-  const activeTab: ProfileTab = 
-    (rawTab === "THEATRE" || rawTab === "WALL" || rawTab === "LIBRARY") 
-      ? rawTab 
+  const [backendProfile, setBackendProfile] = useState<ProfileDisplayData | null>(null);
+  const isUnclaimed = backendProfile?.isClaimed === false;
+  const isTalentProfile =
+    backendProfile?.type === "STAR" || backendProfile?.type === "MAKER";
+  const visibleTabs = useMemo(
+    () => (isUnclaimed ? (["THEATRE", "LIBRARY"] as const) : PROFILE_TABS),
+    [isUnclaimed]
+  );
+  const activeTab: ProfileTab =
+    rawTab === "THEATRE" || rawTab === "DISCOGRAPHY"
+      ? "THEATRE"
+      : rawTab === "WALL" && !isUnclaimed
+      ? "WALL"
       : "LIBRARY";
+
+  const getTabLabel = (tab: ProfileTab): string => {
+    if (!isTalentProfile) return tab;
+    if (tab === "LIBRARY") return "FILMOGRAPHY";
+    if (tab === "THEATRE") return "DISCOGRAPHY";
+    return tab;
+  };
 
   const setActiveTab = (tab: ProfileTab) => {
     setSearchParams({ tab: tab.toLowerCase() }, { replace: true });
@@ -188,7 +205,6 @@ const ProfilePage: React.FC = () => {
   const navigate = useNavigate();
   const [isScrolled, setIsScrolled] = useState(false);
   const [showHeaderTabs, setShowHeaderTabs] = useState(false);
-  const [backendProfile, setBackendProfile] = useState<ProfileDisplayData | null>(null);
   const [backendWorks, setBackendWorks] = useState<TheatreItem[]>([]);
   const [backendWallPosts, setBackendWallPosts] = useState<any[]>([]);
   const [backendOriginals, setBackendOriginals] = useState<Original[]>([]);
@@ -202,28 +218,6 @@ const ProfilePage: React.FC = () => {
 
   // Initial loading state
   const [isInitialLoading, setIsInitialLoading] = useState(true);
-
-  // Delete wall post confirmation state
-  const [deleteWallPostId, setDeleteWallPostId] = useState<string | null>(null);
-  const [isDeletingWallPost, setIsDeletingWallPost] = useState(false);
-
-  const handleConfirmDeleteWallPost = async () => {
-    if (!deleteWallPostId) return;
-    setIsDeletingWallPost(true);
-    try {
-      const res = await apiFetch(`/artists/delete/wall_post/${deleteWallPostId}`, {
-        method: "DELETE",
-      });
-      if (res.ok) {
-        setBackendWallPosts((prev) => prev.filter((p) => p.id !== deleteWallPostId));
-      }
-    } catch (e) {
-      console.error("[ProfilePage] Failed to delete wall post:", e);
-    } finally {
-      setIsDeletingWallPost(false);
-      setDeleteWallPostId(null);
-    }
-  };
 
   useEffect(() => {
     const handleScroll = () => {
@@ -246,7 +240,7 @@ const ProfilePage: React.FC = () => {
     const rowRect = row.getBoundingClientRect();
     const elRect = activeEl.getBoundingClientRect();
     setOrbX(elRect.left + elRect.width / 2 - rowRect.left);
-  }, [activeTab, isInitialLoading]);
+  }, [activeTab, isInitialLoading, isTalentProfile, isUnclaimed]);
 
   useEffect(() => {
     const onResize = () => {
@@ -351,7 +345,8 @@ const ProfilePage: React.FC = () => {
               image: stage.profilePicture || DEFAULT_AVATAR_PLACEHOLDER,
               spirit: (stage.spirit || 0).toLocaleString(),
               favoritesCount: (stage.favoritesCount || 0).toLocaleString(),
-              type: "ARTIST",
+              type: stage.profileType || "ARTIST",
+              isClaimed: typeof stage.isClaimed === "boolean" ? stage.isClaimed : undefined,
               socials: {
                 instagram: stage.instagramProfile || undefined,
                 twitter: stage.twitterProfile || undefined,
@@ -442,7 +437,10 @@ const ProfilePage: React.FC = () => {
       let isMounted = true;
       (async () => {
         try {
-          const res = await apiFetch(`/profiles/${backendProfile.id}/works?limit=12`);
+          const endpoint = isTalentProfile
+            ? `/profiles/${backendProfile.id}/discography?limit=12`
+            : `/profiles/${backendProfile.id}/works?limit=12`;
+          const res = await apiFetch(endpoint);
           if (res.ok && isMounted) {
             const json = await res.json();
             const items = json.data ?? [];
@@ -453,6 +451,42 @@ const ProfilePage: React.FC = () => {
           }
         } catch (e) {
           console.warn("Failed to fetch works feed from backend:", e);
+        }
+      })();
+      return () => {
+        isMounted = false;
+      };
+    } else if (activeTab === "LIBRARY" && isTalentProfile && !profileLoadedTabs.has("FILMOGRAPHY")) {
+      let isMounted = true;
+      (async () => {
+        try {
+          const res = await apiFetch(`/profiles/${backendProfile.id}/filmography`);
+          if (res.ok && isMounted) {
+            const json = await res.json();
+            const rawOriginals = json.data ?? [];
+            const mapped: Original[] = rawOriginals.map((og: any) => ({
+              id: og.id,
+              libraryEntryId: og.libraryEntryId,
+              title: og.title || "Untitled Original",
+              description: og.description || "",
+              coverImage: og.coverImage || "",
+              releaseDate: og.releaseDate || "",
+              genre: og.genre || undefined,
+              director: og.director,
+              castPreview: og.castPreview,
+              stats: {
+                presence: og.presence ?? 0,
+                members: og.members ?? 0,
+                releases: 0,
+              },
+              topArtists: [],
+              works: [],
+            }));
+            setBackendOriginals(mapped);
+            profileLoadedTabs.add("FILMOGRAPHY");
+          }
+        } catch (e) {
+          console.warn("Failed to fetch talent filmography from backend:", e);
         }
       })();
       return () => {
@@ -477,13 +511,16 @@ const ProfilePage: React.FC = () => {
         isMounted = false;
       };
     }
-  }, [backendProfile?.id, activeTab]);
+  }, [backendProfile?.id, activeTab, isTalentProfile]);
 
   const loadMoreWorks = useCallback(async () => {
     if (!backendProfile?.id || !worksNextCursor || isWorksLoadingMore) return;
     setIsWorksLoadingMore(true);
     try {
-      const res = await apiFetch(`/profiles/${backendProfile.id}/works?limit=12&cursor=${encodeURIComponent(worksNextCursor)}`);
+      const basePath = isTalentProfile
+        ? `/profiles/${backendProfile.id}/discography`
+        : `/profiles/${backendProfile.id}/works`;
+      const res = await apiFetch(`${basePath}?limit=12&cursor=${encodeURIComponent(worksNextCursor)}`);
       if (res.ok) {
         const json = await res.json();
         const items = json.data ?? [];
@@ -500,7 +537,7 @@ const ProfilePage: React.FC = () => {
     } finally {
       setIsWorksLoadingMore(false);
     }
-  }, [backendProfile?.id, worksNextCursor, isWorksLoadingMore]);
+  }, [backendProfile?.id, worksNextCursor, isWorksLoadingMore, isTalentProfile]);
 
   const profile = backendProfile;
 
@@ -611,7 +648,7 @@ const ProfilePage: React.FC = () => {
               : "opacity-0 -translate-y-2 pointer-events-none"
           }`}
         >
-          {PROFILE_TABS.map((tab) => (
+          {visibleTabs.map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
@@ -628,7 +665,7 @@ const ProfilePage: React.FC = () => {
                     : "none",
               }}
             >
-              {tab}
+              {getTabLabel(tab)}
             </button>
           ))}
         </div>
@@ -658,6 +695,7 @@ const ProfilePage: React.FC = () => {
         theme={heroTheme}
         isFavorited={isFavorited}
         onFavorite={handleFavoriteToggle}
+        isUnclaimed={isUnclaimed}
         socials={profile.socials}
         className="pt-16 md:pt-32 pb-8"
       />
@@ -667,7 +705,7 @@ const ProfilePage: React.FC = () => {
         <div ref={tabsRowRef} className="relative w-full">
           <div className="w-full flex justify-center py-3.5 md:py-4">
             <div className="flex items-center gap-8 md:gap-16">
-              {PROFILE_TABS.map((tab) => (
+              {visibleTabs.map((tab) => (
                 <button
                   key={tab}
                   ref={(el) => {
@@ -687,7 +725,7 @@ const ProfilePage: React.FC = () => {
                     transition: "text-shadow 0.4s ease",
                   }}
                 >
-                  {tab}
+                  {getTabLabel(tab)}
                 </button>
               ))}
             </div>
@@ -753,12 +791,6 @@ const ProfilePage: React.FC = () => {
                       : undefined
                   }
                   themeGradient={[parsedTheme.themeTextColor, parsedTheme.themeTextColor]}
-                  onDelete={
-                    currentArtist && backendProfile && currentArtist.id === backendProfile.id
-                      ? (id) => setDeleteWallPostId(id)
-                      : undefined
-                  }
-                  deletingPostId={isDeletingWallPost ? deleteWallPostId : null}
                 />
               </div>
             )}
@@ -775,17 +807,33 @@ const ProfilePage: React.FC = () => {
                         makers={[]}
                         stars={[]}
                         index={index}
-                        onClick={() => setSelectedOriginalId(original.id)}
+                        onClick={() => {
+                          if (isTalentProfile) {
+                            navigate(`/originals/${original.id}`);
+                          } else {
+                            setSelectedOriginalId(original.id);
+                          }
+                        }}
                       />
                     ))}
                   </div>
                 ) : (
                   <div className="py-8">
-                    <EmptyState {...EMPTY_PRESETS.library} />
+                    {isTalentProfile ? (
+                      <EmptyState
+                        {...EMPTY_PRESETS.library}
+                        sectionTitle="FILMOGRAPHY"
+                        title="No Filmography Credits"
+                        description="No original motion pictures are credited to this profile yet."
+                        badge="NO CREDITS"
+                      />
+                    ) : (
+                      <EmptyState {...EMPTY_PRESETS.library} />
+                    )}
                   </div>
                 )}
                 <AnimatePresence>
-                  {selectedOriginalId && (() => {
+                  {!isTalentProfile && selectedOriginalId && (() => {
                     const selData = artistOriginals.find((o) => String(o.id) === String(selectedOriginalId));
                     return (
                       <LibraryItemSheet
@@ -803,15 +851,6 @@ const ProfilePage: React.FC = () => {
           </section>
         </div>
       </div>
-
-      <ConfirmDeleteModal
-        isOpen={deleteWallPostId !== null}
-        onClose={() => !isDeletingWallPost && setDeleteWallPostId(null)}
-        onConfirm={handleConfirmDeleteWallPost}
-        isDeleting={isDeletingWallPost}
-        title="Delete Wall Post?"
-        description="Are you sure you want to permanently delete this post from your wall? This action cannot be undone."
-      />
     </div>
   );
 };
