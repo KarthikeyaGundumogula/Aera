@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
 
 import { CategoryBadge } from "../../theatre/components/CategoryBadge";
 import { BaseWorkProps, getCategoryBadgeVariant } from "./types";
@@ -28,11 +28,25 @@ export function PosterWork({
   }, [item.thumbnail, item.image, item.platform, item.srcId]);
 
   const [imgSrc, setImgSrc] = useState(initialSrc);
+  const imgRef = useRef<HTMLImageElement>(null);
+  const prevSrcRef = useRef(initialSrc);
 
   useEffect(() => {
-    setImgSrc(initialSrc);
-    setIsLoaded(false);
-  }, [initialSrc]);
+    if (prevSrcRef.current !== initialSrc) {
+      prevSrcRef.current = initialSrc;
+      setImgSrc(initialSrc);
+      setIsLoaded(false);
+    }
+    if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) {
+      if (imgRef.current.naturalWidth === 120 && imgRef.current.src.includes("youtube.com")) {
+        if (imgRef.current.src.includes("maxresdefault") && item.srcId) {
+          setImgSrc(getYoutubeFallbackThumbnail(item.srcId));
+        }
+      } else {
+        setIsLoaded(true);
+      }
+    }
+  }, [initialSrc, item.srcId]);
   
   const shouldShowHoverOverlay = useMemo(
     () => showHoverOverlay ?? variant !== "theatre-mobile",
@@ -48,6 +62,7 @@ export function PosterWork({
     >
       {imgSrc ? (
         <img 
+          ref={imgRef}
           onLoad={(e) => {
             const img = e.currentTarget;
             if (img.naturalWidth === 120 && img.src.includes("youtube.com")) {

@@ -36,8 +36,16 @@ export function buildEmbedUrl(platform: EmbedPlatform, srcId: string): string {
   if (!srcId) return "";
   const cleanId = extractSrcId(platform, srcId) || srcId.trim();
   switch (platform) {
-    case "youtube":
-      return `https://www.youtube.com/embed/${cleanId}?enablejsapi=1`;
+    case "youtube": {
+      const params = new URLSearchParams({
+        enablejsapi: "1",
+        playsinline: "1",
+      });
+      if (typeof window !== "undefined" && window.location?.origin) {
+        params.set("origin", window.location.origin);
+      }
+      return `https://www.youtube.com/embed/${cleanId}?${params.toString()}`;
+    }
     case "twitter":
       return `https://twitter.com/x/status/${cleanId}/video/1`;
     default:

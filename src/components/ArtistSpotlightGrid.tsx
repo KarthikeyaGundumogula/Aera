@@ -24,7 +24,7 @@ export const ArtistSpotlightGrid = memo(function ArtistSpotlightGrid({
 
   const effectiveRows = Math.min(artists.length, rows);
   const rowsClass = effectiveRows === 1 ? 'grid-rows-1' : effectiveRows === 2 ? 'grid-rows-2' : 'grid-rows-3';
-  const colsClass = variant === 'featured' ? 'auto-cols-[200px] md:auto-cols-[320px]' : 'auto-cols-[250px] md:auto-cols-[300px]';
+  const colsClass = variant === 'featured' ? 'auto-cols-[220px] md:auto-cols-[320px]' : 'auto-cols-[260px] md:auto-cols-[300px]';
 
   return (
     <section className={containerClassName}>

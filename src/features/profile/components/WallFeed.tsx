@@ -38,7 +38,7 @@ export const WallFeed: React.FC<WallFeedProps> = ({
   return (
     <>
       {/* ── Responsive Layout: Twitter-like feed on mobile, multi-column Masonry on desktop ── */}
-      <div className="flex flex-col md:block md:columns-2 lg:columns-3 xl:columns-4 md:gap-4">
+      <div className="flex flex-col gap-3 md:block md:columns-2 lg:columns-3 xl:columns-4 md:gap-5">
         {posts.map((post, index) => {
           const resolvedWork = post.pinnedWorkId ? (worksById as any)[post.pinnedWorkId] : undefined;
           const resolvedOriginal = post.pinnedOriginalId ? (originalsById as any)[post.pinnedOriginalId] : undefined;
@@ -54,7 +54,7 @@ export const WallFeed: React.FC<WallFeedProps> = ({
             <React.Fragment key={post.id}>
               {index > 0 && <div className="mx-8 md:hidden h-px bg-white/[0.08]" />}
               <motion.div
-                className={`break-inside-avoid md:mb-4 ${
+                className={`break-inside-avoid md:mb-5 ${
                   isFullWidth ? "md:column-span-all" : ""
                 }`}
                 initial={{ opacity: 0, y: 10 }}

@@ -7,7 +7,7 @@ export function YoutubeReleasesSection() {
   const [releases, setReleases] = useState<any[]>([]);
 
   useEffect(() => {
-    apiFetch("/works?category=EDIT&limit=10")
+    apiFetch("/works/official_releases?limit=10")
       .then(async (res) => {
         if (res.ok) {
           const json = await res.json();

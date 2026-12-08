@@ -14,6 +14,7 @@ import {
   MessageSquare,
   Loader2,
   Globe,
+  CheckCircle2,
 } from "lucide-react";
 import { useAuth, mapBackendWorkToTheatreItem } from "../../context/AuthContext";
 import { DiscussionCard } from "../shared/discussions/DiscussionCard";
@@ -289,10 +290,12 @@ export function SetDetailPage() {
 
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState("As you are the creator, you can't leave the set");
+  const [toastVariant, setToastVariant] = useState<"success" | "error">("error");
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
 
-  const triggerToast = (msg: string) => {
+  const triggerToast = (msg: string, variant: "success" | "error" = "error") => {
     setToastMessage(msg);
+    setToastVariant(variant);
     setShowToast(true);
     setTimeout(() => setShowToast(false), 3500);
   };
@@ -314,7 +317,7 @@ export function SetDetailPage() {
         });
         if (res.ok) {
           setIsJoined(true);
-          triggerToast("Successfully joined set!");
+          triggerToast("Successfully joined set!", "success");
         } else {
           const json = await res.json().catch(() => ({}));
           const errMsg = json.error || json.message || "Failed to join set. Please try again.";
@@ -336,7 +339,7 @@ export function SetDetailPage() {
         });
         if (res.ok) {
           setIsJoined(false);
-          triggerToast("Left set.");
+          triggerToast("Left set.", "success");
         } else {
           const json = await res.json().catch(() => ({}));
           const errMsg = json.error || json.message || "Failed to leave set. Please try again.";
@@ -381,7 +384,7 @@ export function SetDetailPage() {
       });
 
       if (res.ok) {
-        triggerToast("Festival created successfully!");
+        triggerToast("Festival created successfully!", "success");
         setIsCreateFestivalModalOpen(false);
 
         // Re-fetch set details & festivals
@@ -497,9 +500,17 @@ export function SetDetailPage() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
-            className="fixed bottom-12 left-1/2 -translate-x-1/2 px-6 py-3 bg-red-950/90 border border-red-500/30 text-red-200 rounded-xl z-[200] flex items-center gap-2 pointer-events-none shadow-2xl backdrop-blur-md"
+            className={`fixed bottom-12 left-1/2 -translate-x-1/2 px-6 py-3 rounded-xl z-[200] flex items-center gap-2 pointer-events-none shadow-2xl backdrop-blur-md border ${
+              toastVariant === "success"
+                ? "bg-emerald-950/90 border-emerald-500/35 text-emerald-200"
+                : "bg-red-950/90 border-red-500/30 text-red-200"
+            }`}
           >
-            <BookPlus size={14} className="fill-current text-red-400" />
+            {toastVariant === "success" ? (
+              <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
+            ) : (
+              <BookPlus size={14} className="fill-current text-red-400 shrink-0" />
+            )}
             <span className="text-[10px] font-black uppercase tracking-widest mt-0.5">
               {toastMessage}
             </span>

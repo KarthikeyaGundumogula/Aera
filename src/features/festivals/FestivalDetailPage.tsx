@@ -12,10 +12,12 @@ import { AddPanelistModal } from './components/AddPanelistModal';
 import { OriginalArtist, ReleaseSectionWork, TheatreItem } from '../../types';
 import { PosterImage } from '../../components/PosterImage';
 import { apiFetch } from '@/lib/api';
+import { useAuth } from '../../context/AuthContext';
 
 export function FestivalDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { currentArtist } = useAuth();
 
   const [localFestival, setLocalFestival] = useState<any>(null);
   const [set, setSet] = useState<any>({ id: "set-1", title: "Set" });
@@ -146,6 +148,15 @@ export function FestivalDetailPage() {
   if (!localFestival || !set) return null;
 
   const isLive = localFestival.status === 'LIVE';
+  const isOrganizer = Boolean(
+    currentArtist?.id &&
+      localFestival?.organizerId &&
+      String(currentArtist.id) === String(localFestival.organizerId)
+  );
+  const isPanelist = Boolean(
+    currentArtist?.id &&
+      participants.some((p) => String(p.id) === String(currentArtist.id))
+  );
 
   const handleAddPanelist = (handle: string) => {
     const cleanHandle = handle.startsWith('@') ? handle.slice(1) : handle;
@@ -165,14 +176,14 @@ export function FestivalDetailPage() {
       icon: <Settings className="w-4 h-4" />, 
       action: () => setIsUpdateModalOpen(true),
       description: 'Curation & Rules (Organizer)',
-      visible: true,
+      visible: isOrganizer,
     },
     { 
       label: 'Panelist Upload', 
       icon: <Upload className="w-4 h-4 text-yellow-400" />, 
       action: () => navigate(`/works/new?festivalId=${id}&role=panelist`),
       description: 'Submit Official Entry',
-      visible: true,
+      visible: isPanelist,
     },
     { 
       label: 'Member Upload', 
@@ -186,7 +197,7 @@ export function FestivalDetailPage() {
       icon: <Plus className="w-4 h-4" />, 
       action: () => setIsAddPanelistModalOpen(true),
       description: 'Invite Creator (Organizer)',
-      visible: true,
+      visible: isOrganizer,
     },
     { 
       label: 'Share', 
@@ -198,7 +209,7 @@ export function FestivalDetailPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-surface-deep text-white">
+    <div className="min-h-screen bg-surface-deep text-white pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-16">
       <CinematicPageHeader
         title={localFestival.title}
         onBack={() => navigate(-1)}
@@ -294,7 +305,7 @@ export function FestivalDetailPage() {
 
       {/* ─── Layer II: Panelist Spotlight ─────────────────────────────────── */}
       {spotlightWorks.length > 0 ? (
-        <FestivalSpotlightPlayer works={spotlightWorks} />
+        <FestivalSpotlightPlayer works={spotlightWorks} feedItems={theatreWorks} />
       ) : (
         <RecentReleasesSection 
           title="Panelist Spotlight" 
@@ -303,9 +314,9 @@ export function FestivalDetailPage() {
         />
       )}
 
-      {/* ─── Layer III: Participants ──────────────────────────────────────── */}
+      {/* ─── Layer III: Panelists ─────────────────────────────────────────── */}
       <ArtistSpotlightGrid 
-        title="Participants"
+        title="Panelists"
         artists={participants}
         rows={2}
         variant="default"

@@ -5,6 +5,9 @@ import { useNavigate } from "react-router-dom";
 import { OriginalStar, OriginalMaker } from "../../../types";
 import { CreditTag } from "../tags";
 import { ModalWrapper } from "../modals/ModalWrapper";
+import { FavoriteButton } from "../../../components/FavoriteButton";
+import { useAuth } from "../../../context/AuthContext";
+import { apiFetch } from "@/lib/api";
 
 interface PersonProfileProps {
   person: OriginalStar | OriginalMaker;
@@ -15,14 +18,42 @@ interface PersonProfileProps {
 export const PersonProfile = memo(({ person, delay = 0, type = 'Star' }: PersonProfileProps) => {
     const [isOpen, setIsOpen] = useState(false);
     const [isFlipped, setIsFlipped] = useState(false);
+    const [isFavorited, setIsFavorited] = useState(false);
+    const [resolvedProfileId, setResolvedProfileId] = useState<string | null>(null);
     const navigate = useNavigate();
+    const { currentArtist } = useAuth();
 
-    // Reset flip state when modal closes
+    // Reset flip state when modal closes; fetch favorite state when opened
     useEffect(() => {
       if (!isOpen) {
         setIsFlipped(false);
+        return;
       }
-    }, [isOpen]);
+
+      const identifier = person?.id || person?.userName;
+      if (!identifier) return;
+
+      let isMounted = true;
+      apiFetch(`/profiles/modal/${encodeURIComponent(identifier)}`, { method: "GET" })
+        .then(async (res) => {
+          if (!res.ok || !isMounted) return;
+          const json = await res.json();
+          const data = json?.data;
+          if (data && isMounted) {
+            if (data.profileId) setResolvedProfileId(data.profileId);
+            if (typeof data.isFavorited === "boolean") {
+              setIsFavorited(data.isFavorited);
+            }
+          }
+        })
+        .catch(() => {
+          // Silently ignore modal metadata fetch errors
+        });
+
+      return () => {
+        isMounted = false;
+      };
+    }, [isOpen, person?.id, person?.userName]);
 
     if (!person) return null;
 
@@ -32,6 +63,37 @@ export const PersonProfile = memo(({ person, delay = 0, type = 'Star' }: PersonP
 
     const handleProjectClick = () => {
       setIsOpen(false);
+    };
+
+    const handleFavoriteToggle = async () => {
+      if (!currentArtist) {
+        setIsOpen(false);
+        navigate("/profile/login");
+        return;
+      }
+
+      const targetId = resolvedProfileId || person.id;
+      if (!targetId || !/^[0-9a-fA-F-]{36}$/.test(targetId)) {
+        console.warn("[PersonProfile] Cannot favorite: valid profile UUID not available");
+        return;
+      }
+
+      const nextState = !isFavorited;
+      setIsFavorited(nextState);
+
+      try {
+        const endpoint = nextState ? "/artists/favorite_artist" : "/artists/unfavorite_artist";
+        const res = await apiFetch(endpoint, {
+          method: "POST",
+          body: JSON.stringify(targetId),
+        });
+        if (!res.ok) {
+          setIsFavorited(!nextState);
+        }
+      } catch (err) {
+        console.warn("[PersonProfile] Favorite request error:", err);
+        setIsFavorited(!nextState);
+      }
     };
 
     return (
@@ -219,9 +281,16 @@ export const PersonProfile = memo(({ person, delay = 0, type = 'Star' }: PersonP
                     {/* Bottom Footer Overlay */}
                     <div className="absolute bottom-4 sm:bottom-6 left-0 right-0 z-30 px-4 sm:px-6 flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <button className="bg-[#f0f0f0] text-[#111] px-4 py-2 rounded-xl font-black text-[9px] uppercase tracking-[0.2em] hover:bg-white hover:scale-105 transition-all shadow-md">
-                          Follow +
-                        </button>
+                        <FavoriteButton
+                          isFavorited={isFavorited}
+                          onFavorite={handleFavoriteToggle}
+                          iconSize={20}
+                          className="px-3.5 py-2 rounded-xl bg-black/60 hover:bg-black/80 border border-white/15 backdrop-blur-md cursor-pointer"
+                        >
+                          <span className="text-[9px] font-black uppercase tracking-[0.2em] text-white/90">
+                            {isFavorited ? "Favorited" : "Favorite"}
+                          </span>
+                        </FavoriteButton>
                       </div>
 
                       <span className="text-[#99] font-bold text-[9px] tracking-widest uppercase text-right leading-tight max-w-[40%]">

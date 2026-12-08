@@ -93,9 +93,14 @@ export function useTwitterWidgets(srcId: string | undefined, refreshTrigger?: un
     let observer: ResizeObserver | null = null;
     let mutationObserver: MutationObserver | null = null;
     let renderedHandler: ((event: any) => void) | null = null;
+    let settleTimer: ReturnType<typeof setTimeout> | null = null;
 
     const markLoaded = () => {
       if (isCancelled || renderGenRef.current !== generation) return;
+      if (settleTimer) {
+        clearTimeout(settleTimer);
+        settleTimer = null;
+      }
       setIsLoaded(true);
       if (observer) {
         observer.disconnect();
@@ -143,23 +148,18 @@ export function useTwitterWidgets(srcId: string | undefined, refreshTrigger?: un
 
       container.replaceChildren(blockquote);
 
-      // Helper to check if a video iframe already exists and has rendered content (>50px)
+      // Helper to observe iframe resize until its rendered height settles
       const checkRendered = () => {
         const iframe = container.querySelector("iframe");
         if (iframe) {
-          const height = iframe.offsetHeight || iframe.clientHeight || iframe.getBoundingClientRect().height;
-          if (height > 50) {
-            markLoaded();
-            return true;
-          }
-
-          iframe.addEventListener("load", markLoaded, { once: true });
-
           if (!observer) {
             observer = new ResizeObserver((entries) => {
               for (const entry of entries) {
-                if (entry.contentRect.height > 50) {
-                  markLoaded();
+                if (entry.contentRect.height > 150) {
+                  if (settleTimer) clearTimeout(settleTimer);
+                  settleTimer = setTimeout(() => {
+                    markLoaded();
+                  }, 180);
                 }
               }
             });
@@ -183,14 +183,6 @@ export function useTwitterWidgets(srcId: string | undefined, refreshTrigger?: un
           const res = twttr.widgets.load(container);
           if (res instanceof Promise) {
             await res;
-            if (!isCancelled && renderGenRef.current === generation) {
-              const iframe = container.querySelector("iframe");
-              const h = iframe?.offsetHeight || iframe?.getBoundingClientRect().height || 0;
-              if (h > 50) {
-                markLoaded();
-                return;
-              }
-            }
           }
         } catch (e) {
           console.warn("[useTwitterWidgets] load error:", e);
@@ -212,6 +204,7 @@ export function useTwitterWidgets(srcId: string | undefined, refreshTrigger?: un
     return () => {
       isCancelled = true;
       clearTimeout(fallbackTimer);
+      if (settleTimer) clearTimeout(settleTimer);
       renderGenRef.current++;
       if (observer) observer.disconnect();
       if (mutationObserver) mutationObserver.disconnect();

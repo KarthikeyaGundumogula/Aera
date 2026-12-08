@@ -61,7 +61,7 @@ export function ViewerNav({ work }: ViewerNavProps) {
 
   return (
     <>
-      <div className="absolute inset-x-0 top-0 z-30 flex items-start justify-between px-4 pt-3.5 sm:px-7 sm:pt-4 pointer-events-none">
+      <div className="relative z-30 flex items-center justify-between px-4 pt-3 pb-2 sm:px-7 sm:pt-4 sm:pb-3 pointer-events-none">
         {/* Back */}
         <motion.button
           initial={{ opacity: 0, y: -6 }}

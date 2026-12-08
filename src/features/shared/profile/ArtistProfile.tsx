@@ -514,9 +514,9 @@ export const ArtistProfile = memo(
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ delay: (index % 5) * 0.05 }}
-            className={`group relative overflow-hidden cursor-pointer ${isFeatured ? "aspect-[3.5/1]" : "aspect-[3.2/1]"}`}
+            className={`group relative overflow-hidden cursor-pointer ${isFeatured ? "min-h-[84px] md:min-h-[96px]" : "min-h-[88px]"}`}
           >
-            <div className="flex h-full items-center gap-2 px-1 py-1">
+            <div className="flex h-full items-center gap-2.5 px-1.5 py-2">
               <div
                 className={`shrink-0 overflow-hidden rounded-xl ${isFeatured ? "h-10 w-10 md:h-14 md:w-14" : "h-12 w-12 md:h-11 md:w-11"}`}
               >

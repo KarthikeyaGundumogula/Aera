@@ -92,6 +92,7 @@ export function EditViewer({ work }: EditViewerProps) {
                 src={youtubeEmbedUrl}
                 className="absolute inset-0 w-full h-full border-none"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerPolicy="strict-origin-when-cross-origin"
                 allowFullScreen
                 title={work.title}
                 loading="eager"
@@ -104,7 +105,7 @@ export function EditViewer({ work }: EditViewerProps) {
           {isTwitter && (
             <div
               className={`w-full flex justify-center transition-opacity duration-500 ${
-                isLoaded ? "opacity-100" : "opacity-0"
+                isLoaded ? "opacity-100" : "opacity-0 min-h-[220px]"
               }`}
             >
               <div ref={twitterRef} className="w-full max-w-[560px]" />

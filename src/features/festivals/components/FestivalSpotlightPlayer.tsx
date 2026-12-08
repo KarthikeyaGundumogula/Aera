@@ -1,6 +1,7 @@
-import { memo, useState, useEffect, useRef } from 'react';
+import { memo, useState, useEffect, useRef, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { ReleaseSectionWork } from '../../../types';
+import { ReleaseSectionWork, TheatreItem } from '../../../types';
 import { SectionHeader } from '../../../components/SectionHeader';
 import { FHLoader } from '../../../components/FHLoader';
 
@@ -10,11 +11,14 @@ import { useYoutubeEmbed } from '../../../hooks/useYoutubeEmbed';
 
 interface FestivalSpotlightPlayerProps {
   works: ReleaseSectionWork[];
+  feedItems?: TheatreItem[];
 }
 
 export const FestivalSpotlightPlayer = memo(function FestivalSpotlightPlayer({
   works,
+  feedItems,
 }: FestivalSpotlightPlayerProps) {
+  const navigate = useNavigate();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isIntersecting, setIsIntersecting] = useState(false);
   const mainContainerRef = useRef<HTMLDivElement>(null);
@@ -49,7 +53,44 @@ export const FestivalSpotlightPlayer = memo(function FestivalSpotlightPlayer({
       isTwitter ? currentWork?.workSrcId : undefined
     );
 
+  const spotlightAsTheatreItems = useMemo<TheatreItem[]>(
+    () =>
+      works.map((w) => {
+        const ytThumb =
+          w.platform === 'YOUTUBE' && w.workSrcId
+            ? `https://img.youtube.com/vi/${w.workSrcId}/hqdefault.jpg`
+            : undefined;
+        return {
+          id: w.workId,
+          title: w.workTitle || w.category || 'EDIT',
+          category: w.category || 'EDIT',
+          thumbnail: ytThumb,
+          image: ytThumb,
+          srcId: w.workSrcId,
+          platform: w.platform?.toLowerCase() as TheatreItem['platform'],
+          artist: w.artistName,
+        };
+      }),
+    [works]
+  );
+
+  const resolvedFeedItems = useMemo(
+    () => (feedItems && feedItems.length > 0 ? feedItems : spotlightAsTheatreItems),
+    [feedItems, spotlightAsTheatreItems]
+  );
+
   if (!works.length) return null;
+
+  const handleOpenCurrentWork = () => {
+    if (!currentWork?.workId) return;
+    const currentTheatreItem = spotlightAsTheatreItems[currentIndex];
+    navigate(`/works/${currentWork.workId}`, {
+      state: {
+        item: currentTheatreItem,
+        feedItems: resolvedFeedItems,
+      },
+    });
+  };
 
   const handleNext = () => setCurrentIndex(i => (i + 1) % works.length);
   const handlePrev = () =>
@@ -68,7 +109,11 @@ export const FestivalSpotlightPlayer = memo(function FestivalSpotlightPlayer({
 
         <div className="relative max-w-6xl mx-auto flex flex-col gap-8">
           {/* Neumorphic Player Container */}
-          <div className="relative aspect-video rounded-3xl overflow-hidden bg-surface-deep border border-white/[0.03] shadow-[10px_10px_30px_#000000,-10px_-10px_30px_rgba(255,255,255,0.02),inset_0_1px_0_rgba(255,255,255,0.05)]">
+          <div
+            className={`relative rounded-3xl overflow-hidden bg-surface-deep border border-white/[0.03] shadow-[10px_10px_30px_#000000,-10px_-10px_30px_rgba(255,255,255,0.02),inset_0_1px_0_rgba(255,255,255,0.05)] ${
+              isTwitter ? "min-h-[240px] flex flex-col items-center justify-center py-6 px-4 bg-black" : "aspect-video"
+            }`}
+          >
             {/* Loading State Overlay */}
             {!isFullyLoaded && (
               <div className="absolute inset-0 flex flex-col items-center justify-center bg-surface-deep/60 backdrop-blur-sm z-20">
@@ -82,7 +127,8 @@ export const FestivalSpotlightPlayer = memo(function FestivalSpotlightPlayer({
                 key={`yt-${currentWork.workId}`}
                 src={embedUrl}
                 className="absolute inset-0 w-full h-full border-none z-10"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerPolicy="strict-origin-when-cross-origin"
                 allowFullScreen
                 onLoad={handleIframeLoad}
               />
@@ -90,19 +136,15 @@ export const FestivalSpotlightPlayer = memo(function FestivalSpotlightPlayer({
 
             {/* Twitter Embed */}
             {isTwitter && (
-              <div className="absolute inset-0 flex flex-col items-center justify-start py-6 px-4 bg-black overflow-y-auto overflow-x-hidden no-scrollbar z-10">
+              <div
+                className={`w-full flex justify-center transition-opacity duration-500 z-10 ${
+                  isTwitterLoaded ? "opacity-100" : "opacity-0 min-h-[220px]"
+                }`}
+              >
                 <div
                   ref={twitterContainerRef}
-                  className="w-full max-w-[560px] flex justify-center my-auto"
+                  className="w-full max-w-[560px]"
                 />
-                <a
-                  href={currentWork?.workSrcId?.startsWith('http') ? currentWork.workSrcId : `https://twitter.com/i/web/status/${currentWork?.workSrcId}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-3 px-5 py-2.5 bg-white/10 hover:bg-white/20 border border-white/15 text-white rounded-full text-[10px] font-black uppercase tracking-widest transition-all hover:scale-105 active:scale-95 z-20 flex-shrink-0"
-                >
-                  View on Twitter / X
-                </a>
               </div>
             )}
           </div>
@@ -121,9 +163,13 @@ export const FestivalSpotlightPlayer = memo(function FestivalSpotlightPlayer({
 
             {/* Centered Title & Artist */}
             <div className="flex flex-col items-center text-center flex-1 px-2 overflow-hidden">
-              <h3 className="text-base md:text-xl font-black uppercase tracking-tight text-white truncate w-full">
+              <button
+                type="button"
+                onClick={handleOpenCurrentWork}
+                className="text-base md:text-xl font-black uppercase tracking-tight text-white truncate w-full hover:underline cursor-pointer"
+              >
                 {currentWork?.workTitle || currentWork?.category || 'EDIT'}
-              </h3>
+              </button>
               <span className="text-[9px] md:text-[10px] text-white/40 font-bold tracking-[0.25em] uppercase mt-1 truncate max-w-full">
                 By. {currentWork?.artistName}
               </span>

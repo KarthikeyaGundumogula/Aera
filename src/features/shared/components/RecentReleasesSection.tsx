@@ -86,7 +86,8 @@ const ReleasePlayerMedia = memo(function ReleasePlayerMedia({ currentWork, isInt
           key={`yt-${currentWork.id || currentWork.srcId}`}
           src={embedUrl}
           className="absolute inset-0 w-full h-full border-none z-10"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          referrerPolicy="strict-origin-when-cross-origin"
           allowFullScreen
           onLoad={handleIframeLoad}
         />

@@ -72,7 +72,7 @@ export function CreditsStep({ originals, selectedIds, setFormData, onOriginalsCh
 
   const filteredResults = useMemo(() => {
     if (!searchQuery.trim()) {
-      return originals.length > 0 ? originals : mergedOriginals;
+      return (originals.length > 0 ? originals : mergedOriginals).slice(0, 5);
     }
     const query = searchQuery.toLowerCase();
     return allAvailable.filter(o =>
@@ -203,11 +203,19 @@ export function CreditsStep({ originals, selectedIds, setFormData, onOriginalsCh
                       Independent
                     </div>
                   )}
-                  <div className={`absolute inset-0 flex flex-col items-center justify-center p-4 transition-all duration-300 ${
-                    isSelected ? "bg-black/60 opacity-100" : "bg-black/40 opacity-0 group-hover:opacity-100"
-                  }`}>
-                      <CheckCircle2 className={`w-8 h-8 mb-3 transition-all duration-500 ${isSelected ? "scale-100 opacity-100" : "scale-0 opacity-0"}`} />
-                    <span className="text-[9px] font-black uppercase tracking-widest text-center leading-tight">{org.title}</span>
+                  <div
+                    className={`absolute inset-0 flex flex-col items-center justify-center p-3 transition-all duration-300 ${
+                      isSelected
+                        ? "bg-black/65"
+                        : "bg-gradient-to-t from-black/75 via-black/45 to-black/25 group-hover:via-black/55"
+                    }`}
+                  >
+                    {isSelected && (
+                      <CheckCircle2 className="w-7 h-7 mb-2 text-white shrink-0" />
+                    )}
+                    <span className="w-full px-1 text-[10px] sm:text-[11px] font-black uppercase tracking-[0.15em] text-white text-center leading-snug line-clamp-2 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+                      {org.title}
+                    </span>
                   </div>
                 </motion.button>
               );

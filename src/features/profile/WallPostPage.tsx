@@ -20,7 +20,7 @@ import {
   RecommendationFull,
   LedgerFull,
   mapFramedToRecommendation,
-} from "../hall/components/FoyerSwiper";
+} from "./components/WallPostRenderers";
 
 export default function WallPostPage() {
   const params = useParams<{ artistId?: string; postId?: string; id?: string }>();
