@@ -1,10 +1,10 @@
 import { useState, useEffect } from "react";
 import { motion } from "motion/react";
-import { X, Eye, Clock, ArrowRight, Sparkles } from "lucide-react";
+import { X, Eye, Clock, ArrowRight, Sparkles, Heart } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
 import { SurgeScoreDisplay } from "../../../components/surge/SurgeScoreDisplay";
-import { PosterImage } from "../../../components/PosterImage";
+import { OriginalPosterLink } from "../../../components/OriginalPosterLink";
 import { formatReleaseDate } from "@/utils/time";
 import { apiFetch } from "@/lib/api";
 
@@ -139,9 +139,14 @@ export function LibraryItemSheet({ originalId, profileId, libraryEntryId, origin
         className="w-full max-w-lg bg-[#0a0a0c] border-t sm:border border-white/10 sm:rounded-3xl p-6 space-y-6 max-h-[90vh] overflow-y-auto"
       >
         <div className="flex items-center justify-between">
-          <span className="text-[10px] font-mono tracking-widest text-amber-400 uppercase">
-            Library Dossier
-          </span>
+          {original?.isFavoritedByProfile || originalData?.isFavoritedByProfile || sheetDetail?.isFavorited ? (
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-mono tracking-widest text-amber-400 uppercase">
+              <Heart className="w-3 h-3 fill-amber-400 text-amber-400" />
+              Favorited
+            </span>
+          ) : (
+            <div />
+          )}
           <button
             onClick={onClose}
             className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-white/60 hover:text-white transition-colors cursor-pointer"
@@ -154,11 +159,14 @@ export function LibraryItemSheet({ originalId, profileId, libraryEntryId, origin
           <>
             {/* Poster + Meta Row */}
             <div className="flex gap-4">
-              <PosterImage
+              <OriginalPosterLink
+                originalId={original.id || originalId}
                 src={original.coverImage || original.cover_image || original.cover_img}
                 alt={original.title}
                 info={original.genre?.slice?.(0, 2)?.join?.(" • ")}
-                className="w-20 sm:w-24 aspect-[2/3] object-cover rounded-xl border border-white/10 shadow-lg shrink-0"
+                onBeforeNavigate={onClose}
+                wrapperClassName="shrink-0"
+                className="w-20 sm:w-24 aspect-[2/3] object-cover rounded-xl border border-white/10 group-hover:border-white/30 shadow-lg transition-all duration-300 group-hover:scale-[1.03]"
               />
               <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
                 <div>

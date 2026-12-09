@@ -19,6 +19,7 @@ import { Film, ArrowRight, Sparkles } from "lucide-react";
 import { Logo } from "../../components/Logo";
 import { ProfileNav } from "../../components/ProfileNav";
 import { ProfileHero } from "../shared/profile/ProfileHero";
+import { FavoritesListModal } from "./components/FavoritesListModal";
 import { WallFeed } from "./components/WallFeed";
 import { useAuth, parseColorTheme } from "../../context/AuthContext";
 import { apiFetch } from "@/lib/api";
@@ -167,12 +168,15 @@ const ProfilePage: React.FC = () => {
   const { profileId } = useParams<{ profileId: string }>();
   const { currentArtist } = useAuth();
   const [isFavorited, setIsFavorited] = useState(false);
+  const [isFavoritesModalOpen, setIsFavoritesModalOpen] = useState(false);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get("tab")?.toUpperCase();
   const [backendProfile, setBackendProfile] = useState<ProfileDisplayData | null>(null);
   const isUnclaimed = backendProfile?.isClaimed === false;
   const isTalentProfile =
     backendProfile?.type === "STAR" || backendProfile?.type === "MAKER";
+  const isUnclaimedTalent = isUnclaimed && isTalentProfile;
   const visibleTabs = useMemo(
     () => (isUnclaimed ? (["THEATRE", "LIBRARY"] as const) : PROFILE_TABS),
     [isUnclaimed]
@@ -186,7 +190,7 @@ const ProfilePage: React.FC = () => {
 
   const getTabLabel = (tab: ProfileTab): string => {
     if (!isTalentProfile) return tab;
-    if (tab === "LIBRARY") return "FILMOGRAPHY";
+    if (tab === "LIBRARY") return isUnclaimedTalent ? "FILMOGRAPHY" : "LIBRARY";
     if (tab === "THEATRE") return "DISCOGRAPHY";
     return tab;
   };
@@ -210,6 +214,8 @@ const ProfilePage: React.FC = () => {
   const [backendOriginals, setBackendOriginals] = useState<Original[]>([]);
   const [worksNextCursor, setWorksNextCursor] = useState<string | null>(null);
   const [isWorksLoadingMore, setIsWorksLoadingMore] = useState(false);
+  const [libraryNextCursor, setLibraryNextCursor] = useState<string | null>(null);
+  const [isLibraryLoadingMore, setIsLibraryLoadingMore] = useState(false);
 
   // Tab orb tracking
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -367,6 +373,8 @@ const ProfilePage: React.FC = () => {
                 genre: og.genre || undefined,
                 director: og.director,
                 castPreview: og.castPreview,
+                isFavoritedByProfile: Boolean(og.isFavoritedByProfile),
+                hasWorkByProfile: Boolean(og.hasWorkByProfile),
                 stats: {
                   presence: og.presence ?? 0,
                   members: 0,
@@ -376,7 +384,10 @@ const ProfilePage: React.FC = () => {
                 works: [],
               }));
               setBackendOriginals(mapped);
+            } else {
+              setBackendOriginals([]);
             }
+            setLibraryNextCursor(stage.originalsNextCursor || null);
 
             setIsInitialLoading(false);
             return;
@@ -456,7 +467,7 @@ const ProfilePage: React.FC = () => {
       return () => {
         isMounted = false;
       };
-    } else if (activeTab === "LIBRARY" && isTalentProfile && !profileLoadedTabs.has("FILMOGRAPHY")) {
+    } else if (activeTab === "LIBRARY" && isUnclaimedTalent && !profileLoadedTabs.has("FILMOGRAPHY")) {
       let isMounted = true;
       (async () => {
         try {
@@ -511,7 +522,7 @@ const ProfilePage: React.FC = () => {
         isMounted = false;
       };
     }
-  }, [backendProfile?.id, activeTab, isTalentProfile]);
+  }, [backendProfile?.id, activeTab, isTalentProfile, isUnclaimedTalent]);
 
   const loadMoreWorks = useCallback(async () => {
     if (!backendProfile?.id || !worksNextCursor || isWorksLoadingMore) return;
@@ -539,7 +550,63 @@ const ProfilePage: React.FC = () => {
     }
   }, [backendProfile?.id, worksNextCursor, isWorksLoadingMore, isTalentProfile]);
 
+  const loadMoreLibrary = useCallback(async () => {
+    if (!backendProfile?.id || !libraryNextCursor || isLibraryLoadingMore) return;
+    setIsLibraryLoadingMore(true);
+    try {
+      const res = await apiFetch(
+        `/profiles/${backendProfile.id}/library?limit=24&cursor=${encodeURIComponent(libraryNextCursor)}`
+      );
+      if (res.ok) {
+        const json = await res.json();
+        const rawOriginals = json.data ?? [];
+        const nextCursor = json.meta?.nextCursor || null;
+        if (Array.isArray(rawOriginals)) {
+          const mapped: Original[] = rawOriginals.map((og: any) => ({
+            id: og.id,
+            libraryEntryId: og.libraryEntryId,
+            title: og.title || "Untitled Original",
+            description: og.description || "",
+            coverImage: og.coverImage || "",
+            releaseDate: og.releaseDate || "",
+            genre: og.genre || undefined,
+            director: og.director,
+            castPreview: og.castPreview,
+            isFavoritedByProfile: Boolean(og.isFavoritedByProfile),
+            hasWorkByProfile: Boolean(og.hasWorkByProfile),
+            stats: {
+              presence: og.presence ?? 0,
+              members: 0,
+              releases: 0,
+            },
+            topArtists: [],
+            works: [],
+          }));
+          setBackendOriginals((prev) => {
+            const existingIds = new Set(prev.map((o) => String(o.id)));
+            const uniqueNew = mapped.filter((o) => !existingIds.has(String(o.id)));
+            return [...prev, ...uniqueNew];
+          });
+        }
+        setLibraryNextCursor(nextCursor);
+      }
+    } catch (e) {
+      console.warn("Failed to load more library originals:", e);
+    } finally {
+      setIsLibraryLoadingMore(false);
+    }
+  }, [backendProfile?.id, libraryNextCursor, isLibraryLoadingMore]);
+
   const profile = backendProfile;
+
+  const handleOpenFavoritesModal = useCallback(() => {
+    if (!currentArtist) {
+      setAuthNotice("Sign in to view favorites");
+      setTimeout(() => setAuthNotice(null), 2800);
+      return;
+    }
+    setIsFavoritesModalOpen(true);
+  }, [currentArtist]);
 
   const handleFavoriteToggle = async () => {
     if (!profile) return;
@@ -695,6 +762,7 @@ const ProfilePage: React.FC = () => {
         theme={heroTheme}
         isFavorited={isFavorited}
         onFavorite={handleFavoriteToggle}
+        onFavoritesClick={handleOpenFavoritesModal}
         isUnclaimed={isUnclaimed}
         socials={profile.socials}
         className="pt-16 md:pt-32 pb-8"
@@ -799,6 +867,7 @@ const ProfilePage: React.FC = () => {
             {activeTab === "LIBRARY" && (
               <>
                 {artistOriginals.length > 0 ? (
+                  <>
                   <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-1.5 sm:gap-4 md:gap-5 items-stretch mt-2">
                     {artistOriginals.map((original, index) => (
                       <OriginalPosterCard
@@ -808,7 +877,7 @@ const ProfilePage: React.FC = () => {
                         stars={[]}
                         index={index}
                         onClick={() => {
-                          if (isTalentProfile) {
+                          if (isUnclaimedTalent) {
                             navigate(`/originals/${original.id}`);
                           } else {
                             setSelectedOriginalId(original.id);
@@ -817,9 +886,22 @@ const ProfilePage: React.FC = () => {
                       />
                     ))}
                   </div>
+                  {!isUnclaimedTalent && libraryNextCursor && (
+                    <div className="flex justify-center mt-8">
+                      <button
+                        type="button"
+                        onClick={loadMoreLibrary}
+                        disabled={isLibraryLoadingMore}
+                        className="px-6 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 disabled:opacity-50 border border-white/10 text-[10px] font-black uppercase tracking-[0.2em] text-white/80 hover:text-white transition-all cursor-pointer"
+                      >
+                        {isLibraryLoadingMore ? "Loading..." : "Load More"}
+                      </button>
+                    </div>
+                  )}
+                  </>
                 ) : (
                   <div className="py-8">
-                    {isTalentProfile ? (
+                    {isUnclaimedTalent ? (
                       <EmptyState
                         {...EMPTY_PRESETS.library}
                         sectionTitle="FILMOGRAPHY"
@@ -833,7 +915,7 @@ const ProfilePage: React.FC = () => {
                   </div>
                 )}
                 <AnimatePresence>
-                  {!isTalentProfile && selectedOriginalId && (() => {
+                  {!isUnclaimedTalent && selectedOriginalId && (() => {
                     const selData = artistOriginals.find((o) => String(o.id) === String(selectedOriginalId));
                     return (
                       <LibraryItemSheet
@@ -851,6 +933,28 @@ const ProfilePage: React.FC = () => {
           </section>
         </div>
       </div>
+
+      {profile?.id && (
+        <FavoritesListModal
+          isOpen={isFavoritesModalOpen}
+          onClose={() => setIsFavoritesModalOpen(false)}
+          profileId={profile.id}
+          profileName={profile.name}
+        />
+      )}
+
+      <AnimatePresence>
+        {authNotice && (
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 10 }}
+            className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[300] px-4 py-2.5 rounded-2xl bg-[#141418]/95 border border-white/15 text-[11px] font-black uppercase tracking-widest text-white shadow-2xl backdrop-blur-xl pointer-events-none"
+          >
+            {authNotice}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

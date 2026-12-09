@@ -64,6 +64,8 @@ export interface Original {
   director?: string;
   castPreview?: string;
   isFavorited?: boolean;
+  isFavoritedByProfile?: boolean;
+  hasWorkByProfile?: boolean;
   resonanceSignature?: {
     peakMagnitude: number;
     normalizedSurgeDensity: number;

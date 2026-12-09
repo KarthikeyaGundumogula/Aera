@@ -18,6 +18,7 @@ interface ProfileHeroProps {
   imagePosition?: string;
   isFavorited?: boolean;
   onFavorite?: () => void;
+  onFavoritesClick?: () => void;
   className?: string;
   scale?: number;
   showGradient?: boolean;
@@ -46,6 +47,7 @@ export function ProfileHero({
   imagePosition = "50% 0%",
   isFavorited = false,
   onFavorite,
+  onFavoritesClick,
   className = "",
   scale = 1,
   showGradient = true,
@@ -273,10 +275,14 @@ export function ProfileHero({
               {(!hideMetrics && spirit) && <div className="w-px h-6 bg-white/15" />}
 
               {/* Favorite Action & Metric */}
-              <div className="flex items-center gap-2.5" title="Favorites">
+              <div
+                className="flex items-center gap-2.5"
+                title={onFavoritesClick ? "Tap to favorite · Hold to view favorites" : "Favorites"}
+              >
                 <FavoriteButton
                   isFavorited={isFavorited}
                   onFavorite={onFavorite}
+                  onLongPress={onFavoritesClick}
                   activeColor={theme.nameGradient[0]}
                   iconSize={24}
                   className="p-0"

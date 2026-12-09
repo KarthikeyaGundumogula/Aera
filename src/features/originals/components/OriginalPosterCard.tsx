@@ -99,7 +99,7 @@ export const OriginalPosterCard = memo(
               else navigate(`/originals/${original.id}`);
             }
           }}
-          className="flex flex-col h-full cursor-pointer transition-all duration-300 ease-out group overflow-hidden"
+          className="relative flex flex-col h-full cursor-pointer transition-all duration-300 ease-out group overflow-hidden"
           style={{
             backgroundColor: "#090909", // Deep dark background for the card
             border: "0.5px solid rgba(255, 255, 255, 0.24)", // Whiter tinted outer border
@@ -186,18 +186,49 @@ export const OriginalPosterCard = memo(
               </span>
             </div>
 
-            {year && (
+            {(year || original.hasWorkByProfile) && (
               <div
+                title={
+                  original.isFavoritedByProfile && original.hasWorkByProfile
+                    ? "Favorited · Work created"
+                    : original.isFavoritedByProfile
+                    ? "Favorited"
+                    : original.hasWorkByProfile
+                    ? "Work created"
+                    : undefined
+                }
                 className="font-black text-white leading-none shrink-0 tabular-nums"
                 style={{
                   fontSize: "clamp(1rem, 10cqi, 2rem)",
                   letterSpacing: "-0.04em",
                 }}
               >
-                /{year}
+                {year ? `/${year}` : "/"}
+                {original.hasWorkByProfile ? "!" : ""}
               </div>
             )}
           </div>
+
+          {original.isFavoritedByProfile && (
+            <motion.div
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-0 left-0 right-0"
+              style={{
+                height: "0.5px",
+                background:
+                  "linear-gradient(90deg, rgba(255,255,255,0.24) 0%, rgba(245,158,11,0.95) 50%, rgba(255,255,255,0.24) 100%)",
+                backgroundSize: "200% 100%",
+              }}
+              animate={{
+                backgroundPosition: ["0% 50%", "100% 50%", "0% 50%"],
+              }}
+              transition={{
+                duration: 3.6,
+                repeat: Infinity,
+                ease: "easeInOut",
+              }}
+            />
+          )}
         </motion.div>
       </div>
     );

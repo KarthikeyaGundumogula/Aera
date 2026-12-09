@@ -4,7 +4,7 @@ import { motion } from "motion/react";
 import { X, ChevronLeft, ChevronRight, BookOpen, ArrowUpRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { ModalWrapper } from "../../shared/modals/ModalWrapper";
-import { PosterImage } from "../../../components/PosterImage";
+import { OriginalPosterLink } from "../../../components/OriginalPosterLink";
 import { formatRelativeTime } from "@/utils/time";
 
 export interface FoyerSwiperEntry {
@@ -197,20 +197,14 @@ export function FoyerSwiper({
               className="rounded-2xl bg-white/[0.03] border border-white/10 p-4 sm:p-5 space-y-4 hover:border-white/20 transition-colors"
             >
               <div className="flex gap-4 items-start">
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    navigate(`/originals/${entry.originalId}`);
-                  }}
-                  className="shrink-0 group cursor-pointer focus:outline-none"
-                >
-                  <PosterImage
-                    src={entry.originalPoster}
-                    alt={entry.originalTitle}
-                    className="w-20 sm:w-24 aspect-[2/3] object-cover object-top rounded-xl border border-white/10 shadow-lg group-hover:scale-[1.03] transition-transform duration-300"
-                  />
-                </button>
+                <OriginalPosterLink
+                  originalId={entry.originalId}
+                  src={entry.originalPoster}
+                  alt={entry.originalTitle}
+                  onBeforeNavigate={onClose}
+                  wrapperClassName="shrink-0"
+                  className="w-20 sm:w-24 aspect-[2/3] object-cover object-top rounded-xl border border-white/10 shadow-lg group-hover:scale-[1.03] transition-transform duration-300"
+                />
 
                 <div className="flex-1 min-w-0 space-y-2 pt-0.5">
                   <div className="flex flex-wrap items-center gap-2">
