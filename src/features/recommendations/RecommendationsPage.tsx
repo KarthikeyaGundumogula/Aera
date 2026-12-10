@@ -4,22 +4,26 @@ import { DesktopHeader } from "../navigation/DesktopHeader";
 import { FeedRecommendationCard } from "../../components/FeedRecommendationCard";
 import { FeedContext } from "../../context/FeedContext";
 import { TheatreItem } from "../../types";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage } from "@/lib/api";
 import type { Recommendation } from "@/types/recommendations";
 
 export function RecommendationsPage() {
   const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
+    setLoadError(null);
     apiFetch("/library/recommendations")
       .then(async (res) => {
         if (res.ok) {
           const json = await res.json();
           setRecommendations(json.data ?? []);
+        } else {
+          setLoadError(getSafeApiErrorMessage(res, "Failed to load recommendations."));
         }
       })
-      .catch((err) => {
-        console.error("[RecommendationsPage] Failed to fetch recommendations:", err);
+      .catch(() => {
+        setLoadError("Unable to reach server. Please try again.");
       });
   }, []);
 
@@ -61,9 +65,9 @@ export function RecommendationsPage() {
           </FeedContext.Provider>
 
           {recommendations.length === 0 && (
-             <div className="text-center py-20">
-               <p className="text-[11px] text-white/40 font-mono uppercase tracking-widest">
-                 No recommendations available
+             <div className="text-center py-20 col-span-full">
+               <p className={`text-[11px] font-mono uppercase tracking-widest ${loadError ? "text-red-400" : "text-white/40"}`}>
+                 {loadError || "No recommendations available"}
                </p>
              </div>
           )}

@@ -5,7 +5,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { ModalWrapper } from "../features/shared/modals/ModalWrapper";
 import { RecommendationCard } from "./RecommendationCard";
 import type { Recommendation } from "@/types/recommendations";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage } from "@/lib/api";
 
 interface RecommendationModalProps {
   isOpen: boolean;
@@ -59,18 +59,23 @@ export function RecommendationModal({
     prevLocationRef.current = currentLoc;
   }, [location.pathname, location.search, isOpen, onClose]);
 
+  const [loadError, setLoadError] = useState<string | null>(null);
+
   useEffect(() => {
     if (isOpen) {
+      setLoadError(null);
       apiFetch("/library/recommendations")
         .then(async (res) => {
           if (res.ok) {
             const json = await res.json();
             const items = json.data ?? [];
             setRecs(items);
+          } else {
+            setLoadError(getSafeApiErrorMessage(res, "Failed to load recommendations."));
           }
         })
-        .catch((err) => {
-          console.error("[RecommendationModal] Failed to fetch recommendations:", err);
+        .catch(() => {
+          setLoadError("Unable to reach the server. Please try again.");
         });
     }
   }, [isOpen]);
@@ -117,7 +122,23 @@ export function RecommendationModal({
     navigateToIndex(indexRef.current - 1, 1);
   }
 
-  if (!rec && !isEndScreen) return null;
+  if (!rec && !isEndScreen && !loadError) return null;
+
+  if (!rec && !isEndScreen && loadError) {
+    return (
+      <ModalWrapper isOpen={isOpen} onClose={onClose} zIndex="z-[200]" isImmersive>
+        <div className="flex flex-col items-center justify-center gap-4 px-6 py-8 rounded-2xl bg-black/85 border border-white/15 text-center max-w-sm">
+          <p className="text-xs font-bold text-red-400">{loadError}</p>
+          <button
+            onClick={onClose}
+            className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-[10px] font-black uppercase tracking-widest text-white cursor-pointer"
+          >
+            Close
+          </button>
+        </div>
+      </ModalWrapper>
+    );
+  }
 
   return (
     <ModalWrapper

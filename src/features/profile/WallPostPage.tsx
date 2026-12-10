@@ -11,7 +11,7 @@ import { ReactionAction } from "@/components/actions/ReactionAction";
 import { ShareAction } from "@/components/actions/ShareAction";
 import { useAuth } from "@/context/AuthContext";
 import { FHLoader } from "@/components/FHLoader";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, isAuthGuardBlocked, showToast } from "@/lib/api";
 import {
   AvatarImage,
   formatRelativeTime,
@@ -190,6 +190,7 @@ export default function WallPostPage() {
       }
       if (!post) return;
       const prevReaction = activeReaction;
+      const prevTotalReactions = post.totalReactions || 0;
       setActiveReaction(reactionId);
 
       setPost((prev) => {
@@ -222,14 +223,20 @@ export default function WallPostPage() {
             });
 
         if (!res.ok) {
-          console.warn("[WallPostPage] Failed to save reaction with status:", res.status);
           setActiveReaction(prevReaction);
-          setPost((prev) => (prev ? { ...prev, userReaction: prevReaction ?? undefined } : prev));
+          setPost((prev) =>
+            prev ? { ...prev, totalReactions: prevTotalReactions, userReaction: prevReaction ?? undefined } : prev,
+          );
+          if (!isAuthGuardBlocked(res)) {
+            showToast(getSafeApiErrorMessage(res, "Failed to update reaction"), "error");
+          }
         }
-      } catch (err) {
-        console.warn("[WallPostPage] Failed to save reaction:", err);
+      } catch {
         setActiveReaction(prevReaction);
-        setPost((prev) => (prev ? { ...prev, userReaction: prevReaction ?? undefined } : prev));
+        setPost((prev) =>
+          prev ? { ...prev, totalReactions: prevTotalReactions, userReaction: prevReaction ?? undefined } : prev,
+        );
+        showToast("Network error while updating reaction", "error");
       }
     },
     [post, activeReaction, currentArtist, navigate],

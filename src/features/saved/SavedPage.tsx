@@ -15,7 +15,7 @@ import { PostCard } from "../../components/PostCard";
 import { FeedRecommendationCard } from "../../components/FeedRecommendationCard";
 import { useWorkNavigation } from "../../hooks/useWorkNavigation";
 import { FHLoader } from "@/components/FHLoader";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, isAuthGuardBlocked } from "@/lib/api";
 import { DEFAULT_AVATAR_PLACEHOLDER } from "@/constants/placeholders";
 import type { TheatreItem } from "../../types";
 import type { WallPost } from "../../types/wall";
@@ -178,9 +178,8 @@ export default function SavedPage() {
 
         const res = await apiFetch(endpoint);
         if (!res.ok) {
-          const errJson = await res.json().catch(() => ({}));
-          const msg = errJson.error || errJson.message || `Failed to fetch saved ${cat}.`;
-          throw new Error(msg);
+          setError(getSafeApiErrorMessage(res, `Failed to load saved ${cat.replace("_", " ")}.`));
+          return;
         }
 
         const json = await res.json();
@@ -197,8 +196,8 @@ export default function SavedPage() {
 
         setHasMore((prev) => ({ ...prev, [cat]: data.length >= PAGE_SIZE }));
         setLoaded((prev) => ({ ...prev, [cat]: true }));
-      } catch (err: any) {
-        setError(err.message || "An unexpected error occurred while loading saved items.");
+      } catch {
+        setError("Unable to reach the server while loading saved items.");
       } finally {
         if (isInitial) setLoading(false);
         else setLoadingMore(false);
@@ -238,59 +237,66 @@ export default function SavedPage() {
   const handleUnsaveWork = async (workId: string) => {
     const prevWorks = works;
     setWorks((prev) => prev.filter((w) => w.id !== workId));
-    showToast("Removed from saved works");
     try {
       const res = await apiFetch("/artists/unsave_work", {
         method: "DELETE",
         body: JSON.stringify(workId),
       });
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.error || errJson.message || "Failed to remove saved work.");
+      if (res.ok) {
+        showToast("Removed from saved works");
+      } else {
+        setWorks(prevWorks);
+        if (!isAuthGuardBlocked(res)) {
+          showToast(getSafeApiErrorMessage(res, "Failed to remove saved work."));
+        }
       }
-    } catch (err: any) {
+    } catch {
       setWorks(prevWorks);
-      showToast(err.message || "Failed to remove saved work.");
+      showToast("Network error while removing saved work.");
     }
   };
 
   const handleUnsaveRecommendation = async (recId: string) => {
     const prevRecs = recommendations;
     setRecommendations((prev) => prev.filter((r) => r.id !== recId));
-    showToast("Removed from saved recommendations");
     try {
       const res = await apiFetch("/artists/unsave_recommendation", {
         method: "DELETE",
         body: JSON.stringify(recId),
       });
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        throw new Error(
-          errJson.error || errJson.message || "Failed to remove saved recommendation."
-        );
+      if (res.ok) {
+        showToast("Removed from saved recommendations");
+      } else {
+        setRecommendations(prevRecs);
+        if (!isAuthGuardBlocked(res)) {
+          showToast(getSafeApiErrorMessage(res, "Failed to remove saved recommendation."));
+        }
       }
-    } catch (err: any) {
+    } catch {
       setRecommendations(prevRecs);
-      showToast(err.message || "Failed to remove saved recommendation.");
+      showToast("Network error while removing saved recommendation.");
     }
   };
 
   const handleUnsaveWallPost = async (postId: string) => {
     const prevPosts = wallPosts;
     setWallPosts((prev) => prev.filter((p) => p.id !== postId));
-    showToast("Removed from saved wall posts");
     try {
       const res = await apiFetch("/artists/unsave_wall_post", {
         method: "DELETE",
         body: JSON.stringify(postId),
       });
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.error || errJson.message || "Failed to remove saved wall post.");
+      if (res.ok) {
+        showToast("Removed from saved wall posts");
+      } else {
+        setWallPosts(prevPosts);
+        if (!isAuthGuardBlocked(res)) {
+          showToast(getSafeApiErrorMessage(res, "Failed to remove saved wall post."));
+        }
       }
-    } catch (err: any) {
+    } catch {
       setWallPosts(prevPosts);
-      showToast(err.message || "Failed to remove saved wall post.");
+      showToast("Network error while removing saved wall post.");
     }
   };
 

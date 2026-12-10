@@ -4,7 +4,7 @@ import { MessageSquare, ChevronDown, Loader2, Trash2 } from "lucide-react";
 import { DesktopHeader } from "../navigation/DesktopHeader";
 import { MobileTopHeader } from "../navigation/MobileTopHeader";
 import { ArtistProfile } from "../shared/profile";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, isAuthGuardBlocked, showToast } from "@/lib/api";
 import { EmbeddedWorkBox } from "../../components/EmbeddedWorkBox";
 import { useAuth } from "../../context/AuthContext";
 import { ConfirmDeleteModal } from "../shared/modals/ConfirmDeleteModal";
@@ -176,17 +176,25 @@ function ReplyForm({
   onCancel,
   placeholder = "Write a reply...",
 }: {
-  onSubmit: (text: string) => void;
+  onSubmit: (text: string) => Promise<boolean> | boolean | void;
   onCancel: () => void;
   placeholder?: string;
 }) {
   const [text, setText] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!text.trim()) return;
-    onSubmit(text);
-    setText("");
+    if (!text.trim() || isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      const result = await onSubmit(text);
+      if (result !== false) {
+        setText("");
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -288,9 +296,11 @@ function CommentNode({
           if (json.meta) {
             setChildMeta(json.meta);
           }
+        } else {
+          showToast(getSafeApiErrorMessage(res, "Failed to load replies"), "error");
         }
-      } catch (err) {
-        console.error("[CommentNode] Failed to fetch child replies:", err);
+      } catch {
+        showToast("Network error while loading replies", "error");
       } finally {
         setLoadingReplies(false);
       }
@@ -305,26 +315,35 @@ function CommentNode({
     setShowReplies((prev) => !prev);
   };
 
-  const handleAddReply = async (text: string) => {
-    setReplyOpen(false);
+  const handleAddReply = async (text: string): Promise<boolean> => {
     const newReply = await onSubmitReply(comment.id, text);
     if (newReply) {
+      setReplyOpen(false);
       setChildReplies((prev) => [...prev, newReply]);
       setShowReplies(true);
       setReplyCount((prev) => prev + 1);
+      return true;
     }
+    return false;
   };
 
   const handleDeleteChild = async (childId: string) => {
     setDeletingId(childId);
     try {
       if (isUuid(childId)) {
-        await apiFetch(`/sets/delete/comment/${childId}`, { method: "DELETE" });
+        const res = await apiFetch(`/sets/delete/comment/${childId}`, { method: "DELETE" });
+        if (!res.ok) {
+          if (!isAuthGuardBlocked(res)) {
+            showToast(getSafeApiErrorMessage(res, "Failed to delete reply"), "error");
+          }
+          return;
+        }
       }
       setChildReplies((prev) => prev.filter((c) => c.id !== childId));
       setReplyCount((prev) => Math.max(0, prev - 1));
-    } catch (err) {
-      console.error("[CommentNode] Failed to delete child comment:", err);
+      showToast("Reply deleted", "success");
+    } catch {
+      showToast("Network error while deleting reply", "error");
     } finally {
       setDeletingId(null);
     }
@@ -489,6 +508,7 @@ export function DiscussionPage() {
   const [topComments, setTopComments] = useState<DiscussionCommentItem[]>([]);
   const [commentsMeta, setCommentsMeta] = useState<PaginationMeta | null>(null);
   const [loadingPost, setLoadingPost] = useState(true);
+  const [postLoadError, setPostLoadError] = useState<string | null>(null);
   const [loadingComments, setLoadingComments] = useState(false);
   const [rootText, setRootText] = useState("");
   const [isPostDeleteModalOpen, setIsPostDeleteModalOpen] = useState(false);
@@ -507,11 +527,18 @@ export function DiscussionPage() {
     setIsDeletingPost(true);
     try {
       if (isUuid(discussionId)) {
-        await apiFetch(`/sets/delete/discussion_post/${discussionId}`, { method: "DELETE" });
+        const res = await apiFetch(`/sets/delete/discussion_post/${discussionId}`, { method: "DELETE" });
+        if (!res.ok) {
+          if (!isAuthGuardBlocked(res)) {
+            showToast(getSafeApiErrorMessage(res, "Failed to delete discussion"), "error");
+          }
+          return;
+        }
       }
+      showToast("Discussion deleted", "success");
       navigate(effectiveSetId ? `/sets/${effectiveSetId}` : "/sets", { replace: true });
-    } catch (err) {
-      console.error("[DiscussionPage] Failed to delete discussion post:", err);
+    } catch {
+      showToast("Network error while deleting discussion", "error");
     } finally {
       setIsDeletingPost(false);
       setIsPostDeleteModalOpen(false);
@@ -522,43 +549,63 @@ export function DiscussionPage() {
   useEffect(() => {
     if (!discussionId) return;
     setLoadingPost(true);
+    setPostLoadError(null);
 
     const loadDiscussion = async () => {
       try {
         let postData: any = null;
+        let lastErrorMsg: string | null = null;
 
         // If routeSetId is a valid UUID, call canonical endpoint
         if (routeSetId && isUuid(routeSetId)) {
-          const res = await apiFetch(`/sets/${routeSetId}/discussions/${discussionId}`).catch(() => null);
-          if (res && res.ok) {
-            const json = await res.json();
-            postData = (json && typeof json === "object" && "data" in json && json.data) ? json.data : json;
+          try {
+            const res = await apiFetch(`/sets/${routeSetId}/discussions/${discussionId}`);
+            if (res.ok) {
+              const json = await res.json();
+              postData = (json && typeof json === "object" && "data" in json && json.data) ? json.data : json;
+            } else if (res.status !== 404) {
+              lastErrorMsg = getSafeApiErrorMessage(res, "Failed to load discussion.");
+            }
+          } catch {
+            lastErrorMsg = "Unable to reach server. Please try again.";
           }
         }
 
         // Fallback / Discovery: If routeSetId is missing/invalid or direct call failed, query /thoughts
         if (!postData || !postData.id) {
-          const thoughtsRes = await apiFetch("/thoughts").catch(() => null);
-          if (thoughtsRes && thoughtsRes.ok) {
-            const thoughtsJson = await thoughtsRes.json();
-            const list = thoughtsJson.data ?? (Array.isArray(thoughtsJson) ? thoughtsJson : []);
-            const found = list.find((d: any) => String(d.id) === String(discussionId));
-            if (found) {
-              postData = found;
+          try {
+            const thoughtsRes = await apiFetch("/thoughts");
+            if (thoughtsRes.ok) {
+              const thoughtsJson = await thoughtsRes.json();
+              const list = thoughtsJson.data ?? (Array.isArray(thoughtsJson) ? thoughtsJson : []);
+              const found = list.find((d: any) => String(d.id) === String(discussionId));
+              if (found) {
+                postData = found;
+              }
+            } else {
+              lastErrorMsg = getSafeApiErrorMessage(thoughtsRes, "Failed to load discussion.");
             }
+          } catch {
+            lastErrorMsg = "Unable to reach server. Please try again.";
           }
         }
 
         // Fallback 2: If routeSetId is valid UUID, check the set's discussion list
         if ((!postData || !postData.id) && routeSetId && isUuid(routeSetId)) {
-          const listRes = await apiFetch(`/sets/${routeSetId}/discussions`).catch(() => null);
-          if (listRes && listRes.ok) {
-            const json = await listRes.json();
-            const list = json.data ?? [];
-            const found = Array.isArray(list) ? list.find((d: any) => String(d.id) === String(discussionId)) : null;
-            if (found) {
-              postData = found;
+          try {
+            const listRes = await apiFetch(`/sets/${routeSetId}/discussions`);
+            if (listRes.ok) {
+              const json = await listRes.json();
+              const list = json.data ?? [];
+              const found = Array.isArray(list) ? list.find((d: any) => String(d.id) === String(discussionId)) : null;
+              if (found) {
+                postData = found;
+              }
+            } else if (listRes.status !== 404) {
+              lastErrorMsg = getSafeApiErrorMessage(listRes, "Failed to load discussion.");
             }
+          } catch {
+            lastErrorMsg = "Unable to reach server. Please try again.";
           }
         }
 
@@ -584,9 +631,11 @@ export function DiscussionPage() {
           if (resolvedSetId && (!routeSetId || !isUuid(routeSetId))) {
             navigate(`/sets/${resolvedSetId}/discussions/${discussionId}`, { replace: true });
           }
+        } else if (lastErrorMsg) {
+          setPostLoadError(lastErrorMsg);
         }
-      } catch (err) {
-        console.error("[DiscussionPage] Failed to fetch discussion details:", err);
+      } catch {
+        setPostLoadError("Unable to reach server. Please try again.");
       } finally {
         setLoadingPost(false);
       }
@@ -628,9 +677,11 @@ export function DiscussionPage() {
           if (json.meta) {
             setCommentsMeta(json.meta);
           }
+        } else {
+          showToast(getSafeApiErrorMessage(res, "Failed to load comments"), "error");
         }
-      } catch (err) {
-        console.error("[DiscussionPage] Failed to fetch top-level comments:", err);
+      } catch {
+        showToast("Network error while loading comments", "error");
       } finally {
         setLoadingComments(false);
       }
@@ -655,7 +706,7 @@ export function DiscussionPage() {
     }
 
     if (!isUuid(parentId)) {
-      console.error("[DiscussionPage] Cannot reply: parent comment does not have a valid UUID yet:", parentId);
+      showToast("Unable to reply to this comment yet", "error");
       return null;
     }
 
@@ -692,23 +743,21 @@ export function DiscussionPage() {
           id: realCommentId || tempReplyId,
         };
       } else {
-        const errorJson = await res.json().catch(() => null);
-        const errorMsg =
-          errorJson?.message ||
-          errorJson?.error ||
-          res.apiError?.message ||
-          `Failed to post reply (${res.status})`;
-        console.error("[DiscussionPage] Failed to post reply:", errorMsg);
+        if (!isAuthGuardBlocked(res)) {
+          showToast(getSafeApiErrorMessage(res, "Failed to post reply"), "error");
+        }
         return null;
       }
-    } catch (err) {
-      console.error("[DiscussionPage] Failed to post reply:", err);
+    } catch {
+      showToast("Network error while posting reply", "error");
       return null;
     }
   };
 
   /** Delete a top-level comment */
   const handleDeleteComment = async (commentId: string) => {
+    const prevComments = topComments;
+    const prevCount = thought?.commentCount ?? 0;
     setTopComments((prev) => prev.filter((c) => c.id !== commentId));
     if (thought) {
       setThought((prev: any) =>
@@ -717,9 +766,24 @@ export function DiscussionPage() {
     }
     if (isUuid(commentId)) {
       try {
-        await apiFetch(`/sets/delete/comment/${commentId}`, { method: "DELETE" });
-      } catch (err) {
-        console.error("[DiscussionPage] Failed to delete comment:", err);
+        const res = await apiFetch(`/sets/delete/comment/${commentId}`, { method: "DELETE" });
+        if (res.ok) {
+          showToast("Comment deleted", "success");
+        } else {
+          setTopComments(prevComments);
+          if (thought) {
+            setThought((prev: any) => (prev ? { ...prev, commentCount: prevCount } : prev));
+          }
+          if (!isAuthGuardBlocked(res)) {
+            showToast(getSafeApiErrorMessage(res, "Failed to delete comment"), "error");
+          }
+        }
+      } catch {
+        setTopComments(prevComments);
+        if (thought) {
+          setThought((prev: any) => (prev ? { ...prev, commentCount: prevCount } : prev));
+        }
+        showToast("Network error while deleting comment", "error");
       }
     }
   };
@@ -775,29 +839,26 @@ export function DiscussionPage() {
           );
         }
       } else {
-        const errorJson = await res.json().catch(() => null);
-        const errorMsg =
-          errorJson?.message ||
-          errorJson?.error ||
-          res.apiError?.message ||
-          `Failed to post comment (${res.status})`;
-        console.error("[DiscussionPage] Failed to post comment:", errorMsg);
-        // Roll back optimistic comment on failure
         setTopComments((prev) => prev.filter((c) => c.id !== tempId));
+        setRootText(textToPost);
         if (thought) {
           setThought((prev: any) =>
             prev ? { ...prev, commentCount: Math.max(0, (prev.commentCount || 0) - 1) } : prev
           );
         }
+        if (!isAuthGuardBlocked(res)) {
+          showToast(getSafeApiErrorMessage(res, "Failed to post comment"), "error");
+        }
       }
-    } catch (err) {
-      console.error("[DiscussionPage] Failed to post comment:", err);
+    } catch {
       setTopComments((prev) => prev.filter((c) => c.id !== tempId));
+      setRootText(textToPost);
       if (thought) {
         setThought((prev: any) =>
           prev ? { ...prev, commentCount: Math.max(0, (prev.commentCount || 0) - 1) } : prev
         );
       }
+      showToast("Network error while posting comment", "error");
     }
   };
 
@@ -811,9 +872,9 @@ export function DiscussionPage() {
 
   if (!thought) {
     return (
-      <div className="min-h-screen bg-[#0a0a0a] flex flex-col items-center justify-center gap-4 text-white">
-        <p className="text-[11px] uppercase tracking-[0.4em] text-white/30">
-          Discussion Not Found
+      <div className="min-h-screen bg-[#0a0a0a] flex flex-col items-center justify-center gap-4 text-white px-6 text-center">
+        <p className={`text-[11px] uppercase tracking-[0.4em] ${postLoadError ? "text-red-400" : "text-white/30"}`}>
+          {postLoadError || "Discussion Not Found"}
         </p>
         <button
           onClick={() => navigate(effectiveSetId ? `/sets/${effectiveSetId}` : "/sets")}

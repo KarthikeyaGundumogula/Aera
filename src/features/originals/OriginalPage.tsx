@@ -12,7 +12,7 @@ import { PersonProfile, MakerProfile } from "../shared/profile";
 import { SectionHeader } from "../../components/SectionHeader";
 import { CinematicPageHeader } from "../../components/CinematicPageHeader";
 import { FavoriteButton } from "../../components/FavoriteButton";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage } from "@/lib/api";
 
 import { useAuth } from "../../context/AuthContext";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
@@ -54,18 +54,21 @@ export function OriginalPage() {
   const [loading, setLoading] = useState(true);
 
   const original = localOriginal;
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) return;
     let isMounted = true;
     setLoading(true);
+    setLoadError(null);
 
     apiFetch(`/originals/${id}`)
       .then(async (res) => {
+        if (!isMounted) return;
         if (res.ok) {
           const json = await res.json();
           const remote = json.data;
-          if (remote && isMounted) {
+          if (remote) {
             const remoteFav = !!remote.isFavorited;
             const remoteFavCount = remote.stats?.favorites ?? 0;
             setIsFavorited(remoteFav);
@@ -120,11 +123,21 @@ export function OriginalPage() {
               works: [],
             };
             setLocalOriginal(mappedOriginal);
+          } else {
+            setLoadError("Original not found");
           }
+        } else {
+          setLoadError(
+            res.status === 404
+              ? "Original not found"
+              : getSafeApiErrorMessage(res, "Failed to load original details.")
+          );
         }
       })
-      .catch((err) => {
-        console.error("[OriginalPage] Failed to fetch original detail:", err);
+      .catch(() => {
+        if (isMounted) {
+          setLoadError("Unable to reach server. Please try again.");
+        }
       })
       .finally(() => {
         if (isMounted) setLoading(false);
@@ -153,10 +166,12 @@ export function OriginalPage() {
             }));
             setTheatreWorks(mappedWorks);
           }
+        } else if (isMounted) {
+          triggerToast(getSafeApiErrorMessage(res, "Failed to load works"));
         }
       })
-      .catch((err) => {
-        console.warn("[OriginalPage] Separate theatre fetch failed:", err);
+      .catch(() => {
+        if (isMounted) triggerToast("Network error loading works");
       });
 
     // Separately fetch official releases (GET /originals/{id}/releases)
@@ -168,10 +183,12 @@ export function OriginalPage() {
           if (Array.isArray(rels) && isMounted) {
             setOfficialReleases(rels);
           }
+        } else if (isMounted) {
+          triggerToast(getSafeApiErrorMessage(res, "Failed to load releases"));
         }
       })
-      .catch((err) => {
-        console.warn("[OriginalPage] Separate releases fetch failed:", err);
+      .catch(() => {
+        if (isMounted) triggerToast("Network error loading releases");
       });
 
     return () => {
@@ -382,10 +399,10 @@ export function OriginalPage() {
 
   if (!original) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
+      <div className="min-h-screen bg-black flex items-center justify-center px-6">
         <div className="text-center">
-          <h1 className="text-2xl font-bold mb-4 text-white">
-            Original not found
+          <h1 className={`text-2xl font-bold mb-4 ${loadError && loadError !== "Original not found" ? "text-red-400" : "text-white"}`}>
+            {loadError || "Original not found"}
           </h1>
           <button
             onClick={() => navigate("/")}

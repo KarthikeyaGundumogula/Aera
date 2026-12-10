@@ -5,7 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { TheatreItem } from "../types";
 import { useAuth } from "@/context/AuthContext";
 
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage } from "@/lib/api";
 
 interface QuoteModalProps {
   isOpen: boolean;
@@ -67,10 +67,18 @@ export function QuoteModal({ isOpen, onClose, item, renderTop, onQuoteSubmit }: 
     setErrorMessage(null);
 
     if (onQuoteSubmit) {
-      setSubmitted(true);
-      setPeakFlash(true);
-      await onQuoteSubmit(cleanQuote, item);
-      setTimeout(() => onClose(), 1000);
+      try {
+        const ok = await onQuoteSubmit(cleanQuote, item);
+        if (ok === false) {
+          setErrorMessage("Failed to post quote. Please try again.");
+          return;
+        }
+        setSubmitted(true);
+        setPeakFlash(true);
+        setTimeout(() => onClose(), 1000);
+      } catch {
+        setErrorMessage("Failed to post quote. Please try again.");
+      }
     } else {
       const isUuid = typeof item.id === "string" && /^[0-9a-fA-F-]{36}$/.test(item.id);
       const payload: Record<string, unknown> = {
@@ -100,12 +108,9 @@ export function QuoteModal({ isOpen, onClose, item, renderTop, onQuoteSubmit }: 
           setPeakFlash(true);
           setTimeout(() => onClose(), 1000);
         } else {
-          const errJson = await res.json().catch(() => ({}));
-          const errMsg = errJson.error || errJson.message || "Failed to post quote. Please try again.";
-          setErrorMessage(errMsg);
+          setErrorMessage(getSafeApiErrorMessage(res, "Failed to post quote. Please try again."));
         }
-      } catch (e) {
-        console.warn("[QuoteModal] Failed to post wall quote:", e);
+      } catch {
         setErrorMessage("Network error. Please check your connection.");
       }
     }

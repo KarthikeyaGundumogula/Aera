@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Search, UserPlus, X, User } from "lucide-react";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, showToast } from "@/lib/api";
 
 export interface ProfileEntry {
   id: string;
@@ -62,10 +62,14 @@ export function PersonSearchInput({
             profileType: type,
           }));
           setProfiles(mapped);
+        } else {
+          setProfiles([]);
+          showToast(getSafeApiErrorMessage(res, "Failed to search profiles"), "error");
         }
       })
-      .catch((err) => {
-        console.error("[PersonSearchInput] Failed to search profiles:", err);
+      .catch(() => {
+        setProfiles([]);
+        showToast("Network error while searching profiles", "error");
       });
   }, [query]);
 

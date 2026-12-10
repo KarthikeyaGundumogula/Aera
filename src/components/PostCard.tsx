@@ -1,5 +1,5 @@
 import React, { memo, useState, useEffect } from "react";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, isAuthGuardBlocked, showToast } from "@/lib/api";
 import { motion } from "motion/react";
 import { Camera, Bookmark, Heart, Play, Trash2 } from "lucide-react";
 import { WallPost } from "../types/wall";
@@ -125,14 +125,16 @@ const CardLayout: React.FC<CardLayoutProps> = ({
               }),
             });
         if (!res.ok) {
-          console.warn("[PostCard] Failed to save reaction with status:", res.status);
           setActiveReaction(prevReaction);
           setReactionsCount(prevCount);
+          if (!isAuthGuardBlocked(res)) {
+            showToast(getSafeApiErrorMessage(res, "Failed to update reaction"), "error");
+          }
         }
-      } catch (err) {
-        console.warn("[PostCard] Failed to save reaction:", err);
+      } catch {
         setActiveReaction(prevReaction);
         setReactionsCount(prevCount);
+        showToast("Network error while updating reaction", "error");
       }
     }
   };
@@ -175,13 +177,21 @@ const CardLayout: React.FC<CardLayoutProps> = ({
       try {
         const endpoint = nextSaved ? "/artists/save_wall_post" : "/artists/unsave_wall_post";
         const method = nextSaved ? "POST" : "DELETE";
-        await apiFetch(endpoint, {
+        const res = await apiFetch(endpoint, {
           method,
           body: JSON.stringify(postId),
         });
-      } catch (err) {
-        console.warn("[PostCard] Failed to toggle save wall post:", err);
+        if (res.ok) {
+          showToast(nextSaved ? "Saved post" : "Removed from saved", "success");
+        } else {
+          setInternalSaved(!nextSaved);
+          if (!isAuthGuardBlocked(res)) {
+            showToast(getSafeApiErrorMessage(res, "Failed to update saved state"), "error");
+          }
+        }
+      } catch {
         setInternalSaved(!nextSaved);
+        showToast("Network error while saving post", "error");
       }
     }
   };

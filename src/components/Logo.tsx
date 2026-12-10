@@ -14,9 +14,9 @@ export function Logo({ onClick, className = "", showText = true }: LogoProps) {
       onClick={onClick}
       className={`flex items-center ${!showText ? "justify-center" : ""} gap-2 md:gap-3 cursor-pointer group min-h-[44px] min-w-[44px] touch-target-44 ${className}`}
     >
-      <div className="relative flex h-7 w-7 items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-white/6 shadow-xl transition-transform group-hover:-rotate-3 md:h-9 md:w-9">
+      <div className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-white/6 shadow-xl transition-transform group-hover:-rotate-3">
         <div className="absolute inset-[3px] rounded-[9px] border border-white/10" />
-        <div className="relative flex items-center gap-[2px] text-[9px] font-black uppercase tracking-tight text-white md:text-[11px]">
+        <div className="relative flex items-center gap-[2px] text-[11px] font-black uppercase tracking-tight text-white">
           <span>F</span>
           <span className="text-white/45">H</span>
         </div>

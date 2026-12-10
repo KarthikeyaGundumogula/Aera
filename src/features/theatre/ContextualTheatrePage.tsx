@@ -24,7 +24,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { UnifiedTheatre } from "./components/UnifiedTheatre";
 import { TheatreItem } from "../../types";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, showToast } from "@/lib/api";
 import { mapBackendWorkToTheatreItem } from "@/context/AuthContext";
 
 export interface ContextualTheatrePageProps {
@@ -69,9 +69,13 @@ export function ContextualTheatrePage({ type }: ContextualTheatrePageProps) {
               setVisibleWorks(mappedWorks);
               setHasMore(mappedWorks.length >= 30);
             }
+          } else if (isMounted) {
+            showToast(getSafeApiErrorMessage(res, "Failed to load theatre works"), "error");
           }
         })
-        .catch((err) => console.warn("[ContextualTheatrePage] Failed to fetch theatre:", err))
+        .catch(() => {
+          if (isMounted) showToast("Network error while loading theatre works", "error");
+        })
         .finally(() => {
           if (isMounted) setIsLoading(false);
         });
@@ -84,9 +88,7 @@ export function ContextualTheatrePage({ type }: ContextualTheatrePageProps) {
             if (isMounted && data?.title) setSubtitle(data.title);
           }
         })
-        .catch((err) => {
-          console.error("[ContextualTheatrePage] Failed to fetch set detail:", err);
-        });
+        .catch(() => undefined);
 
       apiFetch(`/sets/${id}/theatre`)
         .then(async (res) => {
@@ -97,9 +99,13 @@ export function ContextualTheatrePage({ type }: ContextualTheatrePageProps) {
               const mappedWorks: TheatreItem[] = items.map(mapBackendWorkToTheatreItem);
               setVisibleWorks(mappedWorks);
             }
+          } else if (isMounted) {
+            showToast(getSafeApiErrorMessage(res, "Failed to load set theatre"), "error");
           }
         })
-        .catch((err) => console.warn("[ContextualTheatrePage] Failed to fetch set theatre:", err))
+        .catch(() => {
+          if (isMounted) showToast("Network error while loading set theatre", "error");
+        })
         .finally(() => {
           if (isMounted) setIsLoading(false);
         });
@@ -112,9 +118,7 @@ export function ContextualTheatrePage({ type }: ContextualTheatrePageProps) {
             if (isMounted && data?.title) setSubtitle(data.title);
           }
         })
-        .catch((err) => {
-          console.error("[ContextualTheatrePage] Failed to fetch festival detail:", err);
-        });
+        .catch(() => undefined);
 
       apiFetch(`/festivals/${id}/theatre_works`)
         .then(async (res) => {
@@ -125,9 +129,13 @@ export function ContextualTheatrePage({ type }: ContextualTheatrePageProps) {
               const mappedWorks: TheatreItem[] = items.map(mapBackendWorkToTheatreItem);
               setVisibleWorks(mappedWorks);
             }
+          } else if (isMounted) {
+            showToast(getSafeApiErrorMessage(res, "Failed to load festival works"), "error");
           }
         })
-        .catch((err) => console.warn("[ContextualTheatrePage] Failed to fetch festival works:", err))
+        .catch(() => {
+          if (isMounted) showToast("Network error while loading festival works", "error");
+        })
         .finally(() => {
           if (isMounted) setIsLoading(false);
         });

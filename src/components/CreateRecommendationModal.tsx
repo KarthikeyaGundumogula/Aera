@@ -5,7 +5,7 @@ import { SurgeInputSection } from "./surge/SurgeInputSection";
 import { GrainOverlay } from "./effects/GrainOverlay";
 import { CinematicInput } from "./recommendation/CinematicInput";
 import { OriginalsSearch } from "./recommendation/OriginalsSearch";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, showToast } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 
 // ─── Design Token ─────────────────────────────────────────────────────────────
@@ -109,12 +109,12 @@ export function CreateRecommendationModal({
       if (res.ok) {
         setSubmitted(true);
         setPeakFlash(true);
+        showToast("Recommendation posted", "success");
         setTimeout(() => onClose(), 1400);
       } else {
-        const errData = await res.json().catch(() => ({}));
-        setErrorMsg(errData.error || errData.message || `Failed to post recommendation (HTTP ${res.status}). Verify profile login.`);
+        setErrorMsg(getSafeApiErrorMessage(res, "Failed to post recommendation. Verify profile login."));
       }
-    } catch (err) {
+    } catch {
       setErrorMsg("Network error. Unable to submit recommendation.");
     } finally {
       setIsSubmitting(false);

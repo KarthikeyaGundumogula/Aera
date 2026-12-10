@@ -1,7 +1,7 @@
 import { useMotionValue, useSpring, AnimatePresence } from "motion/react";
 import React, { useEffect, useRef, useMemo, useState } from "react";
 
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, showToast } from "@/lib/api";
 import { buildClusters } from "../../engine/clusterBuilder";
 import { DesktopCluster } from "./DesktopCluster";
 import { CLUSTER_WIDTH, CLUSTER_HEIGHT, CLUSTER_GAP } from "../../constants";
@@ -70,7 +70,12 @@ export function DesktopCanvas({ onScroll }: DesktopCanvasProps) {
             : `/theatre?limit=50`;
 
           const res = await apiFetch(url);
-          if (!res.ok) break;
+          if (!res.ok) {
+            if (isMounted) {
+              showToast(getSafeApiErrorMessage(res, "Failed to load Theatre"), "error");
+            }
+            break;
+          }
 
           const json = await res.json();
           const pageItems: TheatreItem[] = json.data ?? [];
@@ -89,8 +94,10 @@ export function DesktopCanvas({ onScroll }: DesktopCanvasProps) {
             hasMore = false;
           }
         }
-      } catch (err) {
-        console.error("[DesktopCanvas] Failed to fetch theatre items:", err);
+      } catch {
+        if (isMounted) {
+          showToast("Network error while loading Theatre", "error");
+        }
       }
     };
 

@@ -16,7 +16,7 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate, Navigate } from "react-router-dom";
 import { UploadStudioFlow } from "./components/UploadStudioFlow";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, showToast } from "@/lib/api";
 import { FHLoader } from "@/components/FHLoader";
 import { useAuth } from "@/context/AuthContext";
 
@@ -49,10 +49,12 @@ export default function OriginalReleaseUploadPage() {
               description: remote.description || "",
             });
           }
+        } else if (isMounted) {
+          showToast(getSafeApiErrorMessage(res, "Failed to load original details"), "error");
         }
       })
-      .catch((err) => {
-        console.warn("Failed to fetch original details for release:", err);
+      .catch(() => {
+        if (isMounted) showToast("Network error loading original details", "error");
       })
       .finally(() => {
         if (isMounted) setLoading(false);

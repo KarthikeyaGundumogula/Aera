@@ -24,7 +24,7 @@ import { PasswordResetModal } from "./components/PasswordResetModal";
 import { UnsavedChangesModal } from "./components/UnsavedChangesModal";
 import { EmptyState, EMPTY_PRESETS } from "../../components/EmptyState";
 import { FHLoader } from "../../components/FHLoader";
-import { apiFetch } from "../../lib/api";
+import { apiFetch, getSafeApiErrorMessage, isAuthGuardBlocked, showToast } from "../../lib/api";
 import type { WallPost } from "../../types/wall";
 import type { DiscussionItem } from "@/types/discussions";
 import type { Recommendation } from "@/types/recommendations";
@@ -132,9 +132,11 @@ export default function StudioPage() {
         const json = await res.json();
         const items = json.data ?? [];
         setWallPosts(items.map(mapBackendWallPost));
+      } else {
+        showToast(getSafeApiErrorMessage(res, "Failed to load wall posts"), "error");
       }
-    } catch (e) {
-      console.warn("[StudioPage] Failed to fetch wall posts:", e);
+    } catch {
+      showToast("Network error while loading wall posts", "error");
     }
   }, [currentArtist?.id]);
 
@@ -149,9 +151,11 @@ export default function StudioPage() {
           String(d.author_id || d.authorId || d.author?.id) === String(currentArtist.id)
         );
         setDiscussions(mine);
+      } else {
+        showToast(getSafeApiErrorMessage(res, "Failed to load discussions"), "error");
       }
-    } catch (e) {
-      console.warn("[StudioPage] Failed to fetch discussions:", e);
+    } catch {
+      showToast("Network error while loading discussions", "error");
     }
   }, [currentArtist?.id]);
 
@@ -166,9 +170,11 @@ export default function StudioPage() {
           String(r.artist?.id || r.artistId || r.artist_id || r.author?.id) === String(currentArtist.id)
         );
         setRecommendations(mine);
+      } else {
+        showToast(getSafeApiErrorMessage(res, "Failed to load recommendations"), "error");
       }
-    } catch (e) {
-      console.warn("[StudioPage] Failed to fetch recommendations:", e);
+    } catch {
+      showToast("Network error while loading recommendations", "error");
     }
   }, [currentArtist?.id]);
 
@@ -207,13 +213,19 @@ export default function StudioPage() {
         });
         if (res.ok) {
           setWallPosts((prev) => prev.filter((p) => p.id !== deleteTarget.id));
+          showToast("Wall post deleted", "success");
+        } else if (!isAuthGuardBlocked(res)) {
+          showToast(getSafeApiErrorMessage(res, "Failed to delete wall post"), "error");
         }
       } else if (deleteTarget.type === "discussion") {
         const res = await apiFetch(`/sets/delete/discussion_post/${deleteTarget.id}`, {
           method: "DELETE",
-        }).catch(() => null);
-        if (res?.ok) {
+        });
+        if (res.ok) {
           setDiscussions((prev) => prev.filter((d) => d.id !== deleteTarget.id));
+          showToast("Discussion deleted", "success");
+        } else if (!isAuthGuardBlocked(res)) {
+          showToast(getSafeApiErrorMessage(res, "Failed to delete discussion"), "error");
         }
       } else if (deleteTarget.type === "recommendation") {
         const res = await apiFetch(`/library/recommendations/${deleteTarget.id}/delete`, {
@@ -221,10 +233,13 @@ export default function StudioPage() {
         });
         if (res.ok) {
           setRecommendations((prev) => prev.filter((r) => r.id !== deleteTarget.id));
+          showToast("Recommendation deleted", "success");
+        } else if (!isAuthGuardBlocked(res)) {
+          showToast(getSafeApiErrorMessage(res, "Failed to delete recommendation"), "error");
         }
       }
-    } catch (e) {
-      console.error("[StudioPage] Failed to delete item:", e);
+    } catch {
+      showToast("Network error while deleting item", "error");
     } finally {
       setIsDeleting(false);
       setDeleteTarget(null);

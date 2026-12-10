@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { X, Send, AlertCircle } from "lucide-react";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, showToast } from "@/lib/api";
 
 interface PostLineModalProps {
   isOpen: boolean;
@@ -69,12 +69,12 @@ export function PostLineModal({ isOpen, onClose }: PostLineModalProps) {
       if (res.ok) {
         setSubmitted(true);
         setPeakFlash(true);
+        showToast("Line posted to your wall", "success");
         setTimeout(() => onClose(), 1000);
       } else {
-        const errData = await res.json().catch(() => ({}));
-        setErrorMsg(errData.error || errData.message || `Failed to post line (HTTP ${res.status}). Verify profile login.`);
+        setErrorMsg(getSafeApiErrorMessage(res, "Failed to post line. Verify profile login."));
       }
-    } catch (err) {
+    } catch {
       setErrorMsg("Network error. Unable to connect to server.");
     } finally {
       setIsSubmitting(false);

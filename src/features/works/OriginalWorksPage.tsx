@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { Sparkles, ArrowLeft, Layers, RefreshCw, Bookmark } from "lucide-react";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, showToast } from "@/lib/api";
 import { PostCard } from "@/components/PostCard";
 import { useWorkNavigation } from "@/hooks/useWorkNavigation";
 import { FHLoader } from "@/components/FHLoader";
@@ -45,9 +45,13 @@ export function OriginalWorksPage() {
               coverImage: data.coverImage,
             });
           }
+        } else {
+          showToast(getSafeApiErrorMessage(res, "Failed to load original header"), "error");
         }
       })
-      .catch(console.error);
+      .catch(() => {
+        showToast("Network error while loading original details", "error");
+      });
   }, [originalId]);
 
   // Fetch Works Batch depending on mode (Collection vs Created vs All)
@@ -78,9 +82,13 @@ export function OriginalWorksPage() {
             setWorks(mapped);
             setTotalCount(mapped.length);
             setNextCursor(null);
+          } else {
+            showToast(getSafeApiErrorMessage(res, "Failed to load saved works"), "error");
           }
         })
-        .catch(console.error)
+        .catch(() => {
+          showToast("Network error while loading saved works", "error");
+        })
         .finally(() => {
           setLoading(false);
           setLoadingMore(false);
@@ -101,9 +109,13 @@ export function OriginalWorksPage() {
             setWorks((prev) => (isInitial ? items : [...prev, ...items]));
             setNextCursor(meta?.nextCursor || null);
             setTotalCount(meta?.totalCount ?? (isInitial ? items.length : 0));
+          } else {
+            showToast(getSafeApiErrorMessage(res, "Failed to load credited works"), "error");
           }
         })
-        .catch(console.error)
+        .catch(() => {
+          showToast("Network error while loading credited works", "error");
+        })
         .finally(() => {
           setLoading(false);
           setLoadingMore(false);

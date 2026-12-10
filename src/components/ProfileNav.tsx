@@ -136,7 +136,7 @@ export function ProfileNav({
               src={currentArtist.image}
               name={currentArtist.name}
               size={20}
-              className="rounded-lg"
+              className="rounded-[5px]"
             />
           ) : (
             <User className="w-5 h-5 transition-transform group-hover:scale-110" />

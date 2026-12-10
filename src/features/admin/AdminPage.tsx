@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Shield, Film, UserCheck, LogOut, CheckCircle2, AlertCircle } from "lucide-react";
 import { StageIcon } from "@/components/icons/AppIcons";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, showToast } from "@/lib/api";
 import { AdminRoleForm } from "./components/AdminRoleForm";
 import { AdminOriginalModal } from "./components/AdminOriginalModal";
 
@@ -49,15 +49,14 @@ export function AdminPage() {
         setAdminUsername("");
         setAdminPassword("");
       } else {
-        const errData = await res.json().catch(() => ({}));
-        let rawMsg = errData.error || errData.message || `Admin authentication failed (HTTP ${res.status}).`;
-        if (res.status === 422 || rawMsg.includes("Unable to process")) {
-          rawMsg = "Payload validation failed: Username must be lowercase. Password requires 8+ chars with uppercase, lowercase & number (e.g. SecurePass123).";
-        }
-        setLoginError(rawMsg);
+        const msg =
+          res.status === 422
+            ? "Validation failed: Username must be lowercase and password must meet complexity rules."
+            : getSafeApiErrorMessage(res, "Admin authentication failed. Verify your credentials.");
+        setLoginError(msg);
       }
-    } catch (err) {
-      setLoginError(`Network error: ${String(err)}`);
+    } catch {
+      setLoginError("Network error: Unable to reach the server. Please try again.");
     } finally {
       setIsAuthenticating(false);
     }
@@ -65,9 +64,14 @@ export function AdminPage() {
 
   const handleAdminLogout = async () => {
     try {
-      await apiFetch("/auth/admin/logout", { method: "POST" });
-    } catch (e) {
-      console.warn("[AdminPage] Admin logout warning:", e);
+      const res = await apiFetch("/auth/admin/logout", { method: "POST" });
+      if (res.ok) {
+        showToast("Signed out of admin session", "info");
+      } else {
+        showToast("Signed out locally (server session may still be active)", "error");
+      }
+    } catch {
+      showToast("Signed out locally (network unreachable)", "error");
     }
     sessionStorage.removeItem("tars_admin_session");
     setAdminSession(null);

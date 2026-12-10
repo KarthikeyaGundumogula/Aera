@@ -1,7 +1,7 @@
 import { SectionHeader } from "../../../components/SectionHeader";
 import { HorizontalClusterSection } from "./HorizontalClusterSection";
 import { Clapperboard } from "lucide-react";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, showToast } from "@/lib/api";
 import { useState, useEffect } from "react";
 
 export function RecommendationsSection() {
@@ -13,10 +13,12 @@ export function RecommendationsSection() {
         if (res.ok) {
           const json = await res.json();
           setRecommendedWorks(json.data ?? []);
+        } else {
+          showToast(getSafeApiErrorMessage(res, "Failed to load stage works"), "error");
         }
       })
-      .catch((err) => {
-        console.error("[RecommendationsSection] Failed to fetch theatre recommendations:", err);
+      .catch(() => {
+        showToast("Network error while loading stage works", "error");
       });
   }, []);
   return (

@@ -21,6 +21,7 @@ import { GlobalActionFAB } from "@/components/GlobalActionFAB";
 import { PWAInstallPrompt } from "@/components/PWAInstallPrompt";
 import { SEOHead } from "@/components/SEOHead";
 import { AuthRequiredToast } from "@/components/AuthRequiredToast";
+import { GlobalToast } from "@/components/GlobalToast";
 
 import {
   // Hall
@@ -218,6 +219,7 @@ export default function App() {
           <AppRoutes />
           <GlobalActionFAB />
           <AuthRequiredToast />
+          <GlobalToast />
           <PWAInstallPrompt />
         </BrowserRouter>
       </RecommendationProvider>

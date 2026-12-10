@@ -1,6 +1,6 @@
 import { memo, useState, useEffect } from "react";
 import { Loader2 } from "lucide-react";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage } from "@/lib/api";
 import { Original } from "@/types";
 import { OriginalPosterCard } from "./OriginalPosterCard";
 
@@ -11,38 +11,41 @@ export const TopOriginalsAccordion = memo(function TopOriginalsAccordion({
 }) {
   const [topOriginals, setTopOriginals] = useState<Original[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     let isMounted = true;
+    setLoadError(null);
     apiFetch("/originals?limit=5")
       .then(async (res) => {
+        if (!isMounted) return;
         if (res.ok) {
           const json = await res.json();
           const rawList = (json.data ?? []).slice(0, 5);
-          if (isMounted) {
-            const mapped: Original[] = rawList.map((og: any) => ({
-              id: og.id,
-              title: og.title,
-              description: og.description || "",
-              coverImage: og.coverImage || "",
-              releaseDate: og.releaseDate || "",
-              genre: og.genre || undefined,
-              director: og.director || undefined,
-              castPreview: og.castPreview || undefined,
-              stats: {
-                presence: og.presence ?? 0,
-                members: og.members ?? 0,
-                releases: 0,
-              },
-              topArtists: [],
-              works: [],
-            }));
-            setTopOriginals(mapped);
-          }
+          const mapped: Original[] = rawList.map((og: any) => ({
+            id: og.id,
+            title: og.title,
+            description: og.description || "",
+            coverImage: og.coverImage || "",
+            releaseDate: og.releaseDate || "",
+            genre: og.genre || undefined,
+            director: og.director || undefined,
+            castPreview: og.castPreview || undefined,
+            stats: {
+              presence: og.presence ?? 0,
+              members: og.members ?? 0,
+              releases: 0,
+            },
+            topArtists: [],
+            works: [],
+          }));
+          setTopOriginals(mapped);
+        } else {
+          setLoadError(getSafeApiErrorMessage(res, "Failed to load top originals."));
         }
       })
-      .catch((err) => {
-        console.error("[TopOriginalsAccordion] Failed to fetch originals:", err);
+      .catch(() => {
+        if (isMounted) setLoadError("Unable to reach server.");
       })
       .finally(() => {
         if (isMounted) setLoading(false);
@@ -65,6 +68,15 @@ export const TopOriginalsAccordion = memo(function TopOriginalsAccordion({
   }
 
   if (topOriginals.length === 0) {
+    if (loadError) {
+      return (
+        <div className="px-6 md:px-12 py-8">
+          <p className="text-[10px] font-mono uppercase tracking-widest text-red-400/80">
+            {loadError}
+          </p>
+        </div>
+      );
+    }
     return null;
   }
 

@@ -17,9 +17,9 @@ export const CinematicToast: React.FC<CinematicToastProps> = ({ message }) => {
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
           transition={{ duration: 0.2, ease: "easeOut" }}
-          className="fixed bottom-12 left-1/2 -translate-x-1/2 z-[9999] flex items-center justify-center pointer-events-none px-5 py-3 border border-white/20 bg-black/30 backdrop-blur-md rounded-xl shadow-[0_8px_32px_rgba(0,0,0,0.3)]"
+          className="fixed bottom-10 left-1/2 -translate-x-1/2 z-[9999] flex items-center justify-center pointer-events-none px-3.5 py-2 border border-white/15 bg-black/70 backdrop-blur-md rounded-lg shadow-[0_8px_24px_rgba(0,0,0,0.35)] w-max max-w-[min(320px,calc(100vw-32px))]"
         >
-          <span className="text-[11px] font-black uppercase tracking-[0.25em] pt-0.5 select-none text-white text-center">
+          <span className="text-[10px] font-bold uppercase tracking-[0.14em] select-none text-white text-center leading-tight">
             {message}
           </span>
         </motion.div>

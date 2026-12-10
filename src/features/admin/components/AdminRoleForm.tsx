@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { motion } from "motion/react";
 import { ShieldCheck, UserCheck, Key, CheckCircle2, AlertCircle, UserPlus, Trash2, LogIn, Lock, Search, Crown, Loader2, X } from "lucide-react";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, showToast } from "@/lib/api";
 import { PasswordRulesChecklist } from "@/components/PasswordRulesChecklist";
 import { useAuth } from "@/context/AuthContext";
 import { useSearchQuery } from "@/lib/search";
 
 export function AdminRoleForm() {
-  const { currentArtist, updateProfile } = useAuth();
+  const { currentArtist, refreshProfile } = useAuth();
 
   // Admin Login State
   const [loginAdminName, setLoginAdminName] = useState("");
@@ -59,12 +59,16 @@ export function AdminRoleForm() {
 
       if (res.ok) {
         setLoginMsg({ text: `Logged in as Admin '${loginAdminName}'! Admin cookie set.`, type: "success" });
+        showToast("Admin session authenticated", "success");
       } else {
-        const errData = await res.json().catch(() => ({}));
-        setLoginMsg({ text: errData.error || errData.message || `Admin login failed (HTTP ${res.status}). Verify credentials.`, type: "error" });
+        const msg = getSafeApiErrorMessage(res, "Admin login failed. Verify credentials.");
+        setLoginMsg({ text: msg, type: "error" });
+        showToast(msg, "error");
       }
-    } catch (err) {
-      setLoginMsg({ text: `Network error: ${String(err)}`, type: "error" });
+    } catch {
+      const msg = "Network error: Unable to reach the server.";
+      setLoginMsg({ text: msg, type: "error" });
+      showToast(msg, "error");
     } finally {
       setIsLoggingIn(false);
     }
@@ -93,18 +97,21 @@ export function AdminRoleForm() {
       if (res.ok) {
         const data = await res.json().catch(() => ({}));
         setAdminAccountMsg({ text: `Successfully registered new Admin '${cleanName}'! ID: ${data.data?.id || "OK"}`, type: "success" });
+        showToast(`Admin '${cleanName}' created`, "success");
         setAdminName("");
         setAdminPassword("");
       } else {
-        const errData = await res.json().catch(() => ({}));
-        let rawMsg = errData.error || errData.message || `Failed to create admin (HTTP ${res.status}).`;
-        if (res.status === 422 || rawMsg.includes("Unable to process")) {
-          rawMsg = "Payload validation failed: Username must be lowercase. Password requires 8+ chars with uppercase, lowercase & number (e.g. SecurePass123).";
-        }
-        setAdminAccountMsg({ text: rawMsg, type: "error" });
+        const msg =
+          res.status === 422
+            ? "Validation failed: Username must be lowercase and password must meet complexity rules."
+            : getSafeApiErrorMessage(res, "Failed to create admin account.");
+        setAdminAccountMsg({ text: msg, type: "error" });
+        showToast(msg, "error");
       }
-    } catch (err) {
-      setAdminAccountMsg({ text: `Network error: ${String(err)}`, type: "error" });
+    } catch {
+      const msg = "Network error: Unable to reach the server.";
+      setAdminAccountMsg({ text: msg, type: "error" });
+      showToast(msg, "error");
     } finally {
       setIsSubmittingAdminAcc(false);
     }
@@ -119,7 +126,7 @@ export function AdminRoleForm() {
     const uuidRegex = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
     if (!uuidRegex.test(rawId)) {
       setAdminAccountMsg({
-        text: `Invalid Admin ID '${rawId}'. Deletion requires a 36-character UUID (e.g. d42448cf-c2bf-493f-8d44-f42c2da803f9), not the username string.`,
+        text: `Invalid Admin ID '${rawId}'. Deletion requires a 36-character UUID, not the username string.`,
         type: "error",
       });
       return;
@@ -135,13 +142,17 @@ export function AdminRoleForm() {
 
       if (res.ok) {
         setAdminAccountMsg({ text: `Admin account ${rawId} deleted successfully!`, type: "success" });
+        showToast("Admin account deleted", "success");
         setTargetAdminId("");
       } else {
-        const errData = await res.json().catch(() => ({}));
-        setAdminAccountMsg({ text: errData.error || errData.message || `Failed to delete admin (HTTP ${res.status})`, type: "error" });
+        const msg = getSafeApiErrorMessage(res, "Failed to delete admin account.");
+        setAdminAccountMsg({ text: msg, type: "error" });
+        showToast(msg, "error");
       }
-    } catch (err) {
-      setAdminAccountMsg({ text: `Network error: ${String(err)}`, type: "error" });
+    } catch {
+      const msg = "Network error: Unable to reach the server.";
+      setAdminAccountMsg({ text: msg, type: "error" });
+      showToast(msg, "error");
     } finally {
       setIsSubmittingAdminAcc(false);
     }
@@ -157,7 +168,7 @@ export function AdminRoleForm() {
     const uuidRegex = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
     if (!uuidRegex.test(targetId)) {
       setRoleMessage({
-        text: `Invalid Profile ID '${targetId}'. Profile role update requires a 36-character UUID (e.g. e0a9f197-2ad2-423a-b892-123456789abc).`,
+        text: `Invalid Profile ID '${targetId}'. Profile role update requires a 36-character UUID.`,
         type: "error",
       });
       return;
@@ -177,22 +188,25 @@ export function AdminRoleForm() {
 
       if (res.ok) {
         setRoleMessage({ text: `Successfully updated ${targetId} role to '${newRole}'!`, type: "success" });
+        showToast(`Updated role to '${newRole}'`, "success");
         if (currentArtist && (currentArtist.id === targetId || currentArtist.id.includes(targetId))) {
-          updateProfile({ role: newRole });
+          await refreshProfile().catch(() => null);
         }
         setProfileId("");
       } else {
-        const errData = await res.json().catch(() => ({}));
-        let message = errData.error || errData.message || `Failed to update profile role (HTTP ${res.status})`;
-        if (res.status === 422 || message.includes("Unable to process")) {
-          message = "Payload validation failed: Profile ID must be a valid 36-character UUID and role name must contain alphanumeric characters.";
+        let message = getSafeApiErrorMessage(res, "Failed to update profile role.");
+        if (res.status === 422) {
+          message = "Validation failed: Profile ID must be a valid UUID and role name must be alphanumeric.";
         } else if (res.status === 401) {
           message = "Unauthorized: Active Admin login session is required to perform role updates.";
         }
         setRoleMessage({ text: message, type: "error" });
+        showToast(message, "error");
       }
-    } catch (err) {
-      setRoleMessage({ text: `Network error: ${String(err)}`, type: "error" });
+    } catch {
+      const msg = "Network error: Unable to reach the server.";
+      setRoleMessage({ text: msg, type: "error" });
+      showToast(msg, "error");
     } finally {
       setIsUpdatingRole(false);
     }
@@ -215,16 +229,19 @@ export function AdminRoleForm() {
       if (res.ok) {
         const displayName = nameForMsg || targetId;
         setRoleMessage({ text: `Successfully updated '${displayName}' role to '${roleToSet.toUpperCase()}'!`, type: "success" });
+        showToast(`Updated '${displayName}' to ${roleToSet.toUpperCase()}`, "success");
         if (currentArtist && (currentArtist.id === targetId || currentArtist.id.includes(targetId))) {
-          updateProfile({ role: roleToSet });
+          await refreshProfile().catch(() => null);
         }
       } else {
-        const errData = await res.json().catch(() => ({}));
-        let message = errData.error || errData.message || `Failed to update profile role (HTTP ${res.status})`;
+        const message = getSafeApiErrorMessage(res, "Failed to update profile role.");
         setRoleMessage({ text: message, type: "error" });
+        showToast(message, "error");
       }
-    } catch (err) {
-      setRoleMessage({ text: `Network error: ${String(err)}`, type: "error" });
+    } catch {
+      const msg = "Network error: Unable to reach the server.";
+      setRoleMessage({ text: msg, type: "error" });
+      showToast(msg, "error");
     } finally {
       setIsUpdatingRole(false);
     }
@@ -243,20 +260,23 @@ export function AdminRoleForm() {
       });
       if (res.ok) {
         setActionMessage({ text: `Created new role '${roleName}'`, type: "success" });
+        showToast(`Created role '${roleName}'`, "success");
         setRoleName("");
         setRoleDesc("");
       } else {
-        const errData = await res.json().catch(() => ({}));
-        let message = errData.error || errData.message || `Failed to create role (HTTP ${res.status})`;
-        if (res.status === 422 || message.includes("Unable to process")) {
-          message = "Payload validation failed: Role name can only contain alphanumeric characters, hyphens or underscores (no spaces).";
+        let message = getSafeApiErrorMessage(res, "Failed to create role.");
+        if (res.status === 422) {
+          message = "Validation failed: Role name can only contain alphanumeric characters, hyphens or underscores (no spaces).";
         } else if (res.status === 401) {
           message = "Unauthorized: Active Admin login session is required.";
         }
         setActionMessage({ text: message, type: "error" });
+        showToast(message, "error");
       }
-    } catch (err) {
-      setActionMessage({ text: `Network error: ${String(err)}`, type: "error" });
+    } catch {
+      const msg = "Network error: Unable to reach the server.";
+      setActionMessage({ text: msg, type: "error" });
+      showToast(msg, "error");
     }
   };
 
@@ -273,20 +293,23 @@ export function AdminRoleForm() {
       });
       if (res.ok) {
         setActionMessage({ text: `Created permission '${permName}'`, type: "success" });
+        showToast(`Created permission '${permName}'`, "success");
         setPermName("");
         setPermDesc("");
       } else {
-        const errData = await res.json().catch(() => ({}));
-        let message = errData.error || errData.message || `Failed to create permission (HTTP ${res.status})`;
-        if (res.status === 422 || message.includes("Unable to process")) {
-          message = "Payload validation failed: Permission name can only contain alphanumeric characters, hyphens or underscores.";
+        let message = getSafeApiErrorMessage(res, "Failed to create permission.");
+        if (res.status === 422) {
+          message = "Validation failed: Permission name can only contain alphanumeric characters, hyphens or underscores.";
         } else if (res.status === 401) {
           message = "Unauthorized: Active Admin login session is required.";
         }
         setActionMessage({ text: message, type: "error" });
+        showToast(message, "error");
       }
-    } catch (err) {
-      setActionMessage({ text: `Network error: ${String(err)}`, type: "error" });
+    } catch {
+      const msg = "Network error: Unable to reach the server.";
+      setActionMessage({ text: msg, type: "error" });
+      showToast(msg, "error");
     }
   };
 

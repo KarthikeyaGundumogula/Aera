@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import { X, Plus, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { ModalWrapper } from '../../shared/modals/ModalWrapper';
 import { CinematicColorPicker } from '../../../components/CinematicColorPicker';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, getSafeApiErrorMessage } from '@/lib/api';
 import { useAuth } from '../../../context/AuthContext';
 
 /**
@@ -88,15 +88,14 @@ export function CreateSetModal({ isOpen, onClose, onCreate }: CreateSetModalProp
           setFormData({ title: '', statement: '', description: '', accentColor: '#fac107' });
         }, 1200);
       } else {
-        const errData = await res.json().catch(() => ({}));
-        let msg = errData.error || errData.message || `Failed to create Set (HTTP ${res.status})`;
-        if (res.status === 401) {
-          msg = "Unauthorized: Set creation requires an active Artist profile with the 'organizer' role.";
-        }
+        const msg =
+          res.status === 401
+            ? "Unauthorized: Set creation requires an active Artist profile with the 'organizer' role."
+            : getSafeApiErrorMessage(res, "Failed to create Set. Please try again.");
         setErrorMessage(msg);
       }
-    } catch (err) {
-      setErrorMessage(`Network error: ${String(err)}`);
+    } catch {
+      setErrorMessage("Network error: Unable to reach the server. Please try again.");
     } finally {
       setIsSubmitting(false);
     }

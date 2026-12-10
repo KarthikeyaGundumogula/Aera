@@ -6,7 +6,7 @@ import { buildMobileClusters } from "../../theatre/engine/mobileClusterBuilder";
 import { MobileClusterView } from "../../theatre/components/mobile/MobileClusterView";
 import { FeedContext } from "../../../context/FeedContext";
 import { SectionHeader } from "../../../components/SectionHeader";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, showToast } from "@/lib/api";
 
 interface ArtistContextPanelProps {
   artistId: string;
@@ -47,15 +47,22 @@ export function ArtistContextPanel({ artistId, currentWorkId, onHasWorksChange }
               const theatreJson = await theatreRes.json();
               setArtistWorks(theatreJson.data ?? []);
               setIsFallback(true);
+            } else {
+              showToast(getSafeApiErrorMessage(theatreRes, "Failed to load related works"), "error");
             }
           })
-          .catch(async (err) => {
-            console.error("[ArtistContextPanel] Failed to fetch artist works, trying fallback:", err);
-            const theatreRes = await apiFetch(`/theatre?limit=20`).catch(() => null);
-            if (theatreRes?.ok) {
-              const theatreJson = await theatreRes.json();
-              setArtistWorks(theatreJson.data ?? []);
-              setIsFallback(true);
+          .catch(async () => {
+            try {
+              const theatreRes = await apiFetch(`/theatre?limit=20`);
+              if (theatreRes.ok) {
+                const theatreJson = await theatreRes.json();
+                setArtistWorks(theatreJson.data ?? []);
+                setIsFallback(true);
+              } else {
+                showToast(getSafeApiErrorMessage(theatreRes, "Failed to load related works"), "error");
+              }
+            } catch {
+              showToast("Network error while loading related works", "error");
             }
           });
       } else {
@@ -65,9 +72,13 @@ export function ArtistContextPanel({ artistId, currentWorkId, onHasWorksChange }
               const theatreJson = await theatreRes.json();
               setArtistWorks(theatreJson.data ?? []);
               setIsFallback(true);
+            } else {
+              showToast(getSafeApiErrorMessage(theatreRes, "Failed to load related works"), "error");
             }
           })
-          .catch(() => {});
+          .catch(() => {
+            showToast("Network error while loading related works", "error");
+          });
       }
     }
   }, [artistId, feedItemsFromState, currentWorkId]);

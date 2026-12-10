@@ -6,7 +6,7 @@ import type { Recommendation } from "@/types/recommendations";
 import { ViewerFrame } from "./ViewerFrame";
 import { RecommendationCard } from "../../../components/RecommendationCard";
 import { FHLoader } from "@/components/FHLoader";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage } from "@/lib/api";
 
 interface RecommendationViewerProps {
   item: TheatreItem;
@@ -19,7 +19,7 @@ interface RecommendationViewerProps {
  * 1. Always resolves the full `Recommendation` payload directly from the canonical backend
  *    endpoint `GET /library/recommendations/{resource_id}` (`tars/src/routes/library_routes.rs`),
  *    so direct links, bookmarks, and cold browser reloads work identically to in-app navigation
- *    even when the recommendation is outside the top-5 Foyer feed.
+ *    even when the recommendation is outside the top feed.
  * 2. Uses pre-passed navigation state (`item.raw` / `item.rec`) only when its `id` matches
  *    `recId`, then refreshes viewer interaction flags (`isSaved`, `isBoosted`, `isFramed`,
  *    `inLedger`, `artist.isFavorited`) from the live endpoint.
@@ -65,12 +65,11 @@ export function RecommendationViewer({ item }: RecommendationViewerProps) {
           setErrorMessage(null);
         } else {
           const message =
-            json?.message ||
-            (res.status === 404
+            res.status === 404
               ? "Recommendation not found."
               : res.status === 400
                 ? "Invalid recommendation identifier."
-                : `Failed to load recommendation (${res.status}).`);
+                : getSafeApiErrorMessage(res, "Failed to load recommendation.");
           if (!matchedPreload) {
             setRec(null);
             setErrorMessage(message);

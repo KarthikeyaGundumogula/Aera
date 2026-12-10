@@ -12,7 +12,7 @@ import { Heart, BookPlus } from "lucide-react";
 import { SingleStar as Star } from "../../../components/icons/SingleStar";
 import { SpiritIcon } from "../../../components/icons/AppIcons";
 import { CinematicToast } from "../../shared/modals/CinematicToast";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, isAuthGuardBlocked } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useLocation } from "react-router-dom";
 import { DesktopHeader } from "../../navigation/DesktopHeader";
@@ -71,9 +71,45 @@ export function ViewerFrame({
   const [isQuoteModalOpen, setIsQuoteModalOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const lastTapRef = useRef(0);
+  const recordedViewWorkIdRef = useRef<string | null>(null);
   const isStarredRef = useRef(isStarred);
   const starTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const flashTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  useEffect(() => {
+    if (!currentArtist || !work.id || recordedViewWorkIdRef.current === String(work.id)) {
+      return;
+    }
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const scheduleView = () => {
+      if (document.visibilityState !== "visible" || timer) return;
+      timer = setTimeout(() => {
+        if (document.visibilityState !== "visible") return;
+        recordedViewWorkIdRef.current = String(work.id);
+        apiFetch(`/works/${work.id}/view`, { method: "POST" }).catch(() => {
+          // Non-critical telemetry; ignore transient view-recording errors
+        });
+      }, 5000);
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        scheduleView();
+      } else if (timer) {
+        clearTimeout(timer);
+        timer = undefined;
+      }
+    };
+
+    scheduleView();
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    return () => {
+      if (timer) clearTimeout(timer);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [currentArtist, work.id]);
 
   useEffect(() => {
     isStarredRef.current = isStarred;
@@ -165,16 +201,20 @@ export function ViewerFrame({
         body: JSON.stringify(work.id),
       });
       if (!res.ok) {
-        console.warn(`[ViewerFrame] fireStar failed with status ${res.status}`);
         isStarredRef.current = false;
         setIsStarred(false);
         setStarsDelta(baseStarred ? -1 : 0);
+        if (!isAuthGuardBlocked(res)) {
+          setToastMsg(getSafeApiErrorMessage(res, "Failed to star work."));
+          setTimeout(() => setToastMsg(null), 2500);
+        }
       }
-    } catch (e) {
-      console.warn("[ViewerFrame] fireStar backend error:", e);
+    } catch {
       isStarredRef.current = false;
       setIsStarred(false);
       setStarsDelta(baseStarred ? -1 : 0);
+      setToastMsg("Network error. Please try again.");
+      setTimeout(() => setToastMsg(null), 2500);
     }
   };
 
@@ -207,16 +247,15 @@ export function ViewerFrame({
         body: JSON.stringify(work.id),
       });
       if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        const errMsg = errJson.error || errJson.message || "Action failed. Please try again.";
-        setToastMsg(errMsg);
-        setTimeout(() => setToastMsg(null), 2500);
+        if (!isAuthGuardBlocked(res)) {
+          setToastMsg(getSafeApiErrorMessage(res, "Action failed. Please try again."));
+          setTimeout(() => setToastMsg(null), 2500);
+        }
         isStarredRef.current = !next;
         setIsStarred(!next);
         setStarsDelta(!next ? (baseStarred ? 0 : 1) : (baseStarred ? -1 : 0));
       }
-    } catch (e) {
-      console.warn("[ViewerFrame] star_work error:", e);
+    } catch {
       setToastMsg("Network error. Please try again.");
       setTimeout(() => setToastMsg(null), 2500);
       isStarredRef.current = !next;
@@ -271,14 +310,13 @@ export function ViewerFrame({
         setToastMsg(next ? "Framed on Wall" : "Removed from Wall");
         setTimeout(() => setToastMsg(null), 3000);
       } else {
-        const errJson = await res.json().catch(() => ({}));
-        const errMsg = errJson.error || errJson.message || "Failed to frame to Wall.";
-        setToastMsg(errMsg);
-        setTimeout(() => setToastMsg(null), 3000);
+        if (!isAuthGuardBlocked(res)) {
+          setToastMsg(getSafeApiErrorMessage(res, "Failed to frame to Wall."));
+          setTimeout(() => setToastMsg(null), 3000);
+        }
         setIsFramed(!next);
       }
-    } catch (e) {
-      console.warn("[ViewerFrame] frame wall_post error:", e);
+    } catch {
       setToastMsg("Network error while framing to Wall.");
       setTimeout(() => setToastMsg(null), 3000);
       setIsFramed(!next);
@@ -308,15 +346,14 @@ export function ViewerFrame({
         setToastMsg(next ? "Saved to Library" : "Removed from Library");
         setTimeout(() => setToastMsg(null), 2500);
       } else {
-        const errJson = await res.json().catch(() => ({}));
-        const errMsg = errJson.error || errJson.message || "Failed to update Library save.";
-        setToastMsg(errMsg);
-        setTimeout(() => setToastMsg(null), 2500);
+        if (!isAuthGuardBlocked(res)) {
+          setToastMsg(getSafeApiErrorMessage(res, "Failed to update Library save."));
+          setTimeout(() => setToastMsg(null), 2500);
+        }
         setSaved(!next);
         setSavesDelta(!next ? (baseSaved ? 0 : 1) : (baseSaved ? -1 : 0));
       }
-    } catch (e) {
-      console.warn("[ViewerFrame] save_work error:", e);
+    } catch {
       setToastMsg("Network error while updating save.");
       setTimeout(() => setToastMsg(null), 2500);
       setSaved(!next);

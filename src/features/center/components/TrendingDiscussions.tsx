@@ -2,7 +2,7 @@ import { MessageSquare } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { SectionHeader } from "../../../components/SectionHeader";
 import { DiscussionCard } from "../../shared/discussions/DiscussionCard";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, showToast } from "@/lib/api";
 import { useState, useEffect } from "react";
 
 export function TrendingDiscussions() {
@@ -15,10 +15,12 @@ export function TrendingDiscussions() {
         if (res.ok) {
           const json = await res.json();
           setThoughts(json.data ?? []);
+        } else {
+          showToast(getSafeApiErrorMessage(res, "Failed to load discussions"), "error");
         }
       })
-      .catch((err) => {
-        console.error("[TrendingDiscussions] Failed to fetch thoughts:", err);
+      .catch(() => {
+        showToast("Network error while loading discussions", "error");
       });
   }, []);
 

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { MessageSquare, Plus, X, Film, Check } from "lucide-react";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, showToast } from "@/lib/api";
 import { useAuth } from "../../../context/AuthContext";
 
 /**
@@ -112,13 +112,12 @@ export function CreateDiscussionWidget({
         };
 
         onDiscussionCreated(newDiscussion);
+        showToast("Discussion posted", "success");
         handleReset();
       } else {
-        const errJson = await res.json().catch(() => ({}));
-        setErrorMessage(errJson.error || errJson.message || "Failed to create discussion.");
+        setErrorMessage(getSafeApiErrorMessage(res, "Failed to create discussion."));
       }
-    } catch (err) {
-      console.error("[CreateDiscussionWidget] Submit error:", err);
+    } catch {
       setErrorMessage("Network error. Please try again.");
     } finally {
       setIsSubmitting(false);

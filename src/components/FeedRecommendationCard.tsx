@@ -24,7 +24,7 @@ import { QuoteModal } from "./QuoteModal";
 import { formatRelativeTime } from "@/utils/time";
 import { useWorkNavigation } from "@/hooks/useWorkNavigation";
 import type { TheatreItem } from "../types/theatre";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, isAuthGuardBlocked, showToast } from "@/lib/api";
 
 export interface FeedRecommendationCardProps {
   rec: Recommendation;
@@ -91,13 +91,21 @@ export const FeedRecommendationCard = memo(function FeedRecommendationCard({
     try {
       const endpoint = nextSaved ? "/artists/save_recommendation" : "/artists/unsave_recommendation";
       const method = nextSaved ? "POST" : "DELETE";
-      await apiFetch(endpoint, {
+      const res = await apiFetch(endpoint, {
         method,
         body: JSON.stringify(rec.id),
       });
-    } catch (err) {
-      console.warn("[FeedRecommendationCard] Failed to toggle save recommendation:", err);
+      if (res.ok) {
+        showToast(nextSaved ? "Saved recommendation" : "Removed from saved", "success");
+      } else {
+        setInternalSaved(!nextSaved);
+        if (!isAuthGuardBlocked(res)) {
+          showToast(getSafeApiErrorMessage(res, "Failed to update saved state"), "error");
+        }
+      }
+    } catch {
       setInternalSaved(!nextSaved);
+      showToast("Network error while saving recommendation", "error");
     }
   };
   const [pinned, setPinned] = useState(false);
@@ -332,10 +340,10 @@ export const FeedRecommendationCard = memo(function FeedRecommendationCard({
                       }
                     }}
                     className="flex items-center gap-1 text-[8.5px] font-black uppercase tracking-wider text-white/40 hover:text-amber-400 hover:bg-white/[0.06] px-1.5 py-0.5 rounded border border-white/10 transition-colors cursor-pointer"
-                    title="View Breakdown"
+                    title="View Thoughts"
                   >
                     <BookOpen className="w-2.5 h-2.5 text-amber-500/70" />
-                    <span>Breakdown</span>
+                    <span>Thoughts</span>
                     <ChevronRight className="w-2.5 h-2.5 opacity-60" />
                   </button>
                 )}
@@ -582,12 +590,21 @@ export const FeedRecommendationCard = memo(function FeedRecommendationCard({
                         setPinned(next);
                         if (next) {
                           try {
-                            await apiFetch("/artists/new/wall_post", {
+                            const res = await apiFetch("/artists/new/wall_post", {
                               method: "POST",
                               body: JSON.stringify({ recommendation_id: rec.id }),
                             });
-                          } catch (e) {
-                            console.warn("[FeedRecommendationCard] frame wall_post error:", e);
+                            if (res.ok) {
+                              showToast("Framed on your wall", "success");
+                            } else {
+                              setPinned(false);
+                              if (!isAuthGuardBlocked(res)) {
+                                showToast(getSafeApiErrorMessage(res, "Failed to frame recommendation"), "error");
+                              }
+                            }
+                          } catch {
+                            setPinned(false);
+                            showToast("Network error while framing recommendation", "error");
                           }
                         }
                       }} 

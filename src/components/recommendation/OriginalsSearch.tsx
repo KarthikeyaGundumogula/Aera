@@ -10,7 +10,7 @@ import type { Original } from "@/types/originals";
 import { PosterImage } from "@/components/PosterImage";
 import { formatReleaseDate } from "@/utils/time";
 import { useSearchQuery } from "@/lib/search";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage } from "@/lib/api";
 
 interface OriginalsSearchProps {
   onSelect: (original: Original) => void;
@@ -20,23 +20,27 @@ interface OriginalsSearchProps {
 export function OriginalsSearch({ onSelect, onClose }: OriginalsSearchProps) {
   const [query, setQuery] = useState("");
   const [originals, setOriginals] = useState<Original[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    setLoadError(null);
     apiFetch("/originals")
       .then(async (res) => {
         if (res.ok) {
           const json = await res.json();
           const items = json.data ?? [];
           setOriginals(items);
+        } else {
+          setLoadError(getSafeApiErrorMessage(res, "Failed to load Originals."));
         }
       })
-      .catch((err) => {
-        console.error("[OriginalsSearch] Failed to fetch originals:", err);
+      .catch(() => {
+        setLoadError("Unable to reach the server.");
       });
   }, []);
 
-  const { results: liveResults, loading: isSearching } = useSearchQuery('originals', query);
+  const { results: liveResults, loading: isSearching, error: searchError } = useSearchQuery('originals', query);
 
   useEffect(() => {
     setTimeout(() => inputRef.current?.focus(), 80);
@@ -131,6 +135,12 @@ export function OriginalsSearch({ onSelect, onClose }: OriginalsSearchProps) {
               <Film className="w-3 h-3 text-white/10 flex-shrink-0" />
             </button>
           ))
+        ) : (query.trim() ? searchError : loadError) ? (
+          <div className="py-10 px-5 text-center">
+            <p className="text-[10px] text-red-400/80 uppercase tracking-widest">
+              {query.trim() ? searchError : loadError}
+            </p>
+          </div>
         ) : (
           <div className="py-10 text-center">
             <p className="text-[10px] text-white/20 uppercase tracking-widest">

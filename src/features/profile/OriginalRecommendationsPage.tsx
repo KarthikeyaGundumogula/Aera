@@ -2,25 +2,29 @@ import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { FeedRecommendationCard } from "../../components/FeedRecommendationCard";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage } from "@/lib/api";
 import type { Recommendation } from "@/types/recommendations";
 
 export default function OriginalRecommendationsPage() {
   const { profileId, originalId } = useParams<{ profileId: string; originalId: string }>();
   const navigate = useNavigate();
   const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!profileId || !originalId) return;
+    setLoadError(null);
     apiFetch(`/library/recommendations?profile_id=${profileId}&original_id=${originalId}`)
       .then(async (res) => {
         if (res.ok) {
           const json = await res.json();
           setRecommendations(json.data ?? []);
+        } else {
+          setLoadError(getSafeApiErrorMessage(res, "Failed to load recommendations."));
         }
       })
-      .catch((err) => {
-        console.error("[OriginalRecommendationsPage] Failed to fetch recommendations:", err);
+      .catch(() => {
+        setLoadError("Unable to reach server. Please try again.");
       });
   }, [profileId, originalId]);
 
@@ -53,8 +57,8 @@ export default function OriginalRecommendationsPage() {
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center py-20 text-center gap-4">
-            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/20">
-              No recommendations found
+            <p className={`text-[10px] font-black uppercase tracking-[0.3em] ${loadError ? "text-red-400" : "text-white/20"}`}>
+              {loadError || "No recommendations found"}
             </p>
           </div>
         )}

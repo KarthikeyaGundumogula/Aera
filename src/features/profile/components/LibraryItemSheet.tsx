@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { SurgeScoreDisplay } from "../../../components/surge/SurgeScoreDisplay";
 import { OriginalPosterLink } from "../../../components/OriginalPosterLink";
 import { formatReleaseDate } from "@/utils/time";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, isAuthGuardBlocked, showToast } from "@/lib/api";
 
 interface LibraryItemSheetProps {
   originalId: string;
@@ -19,6 +19,7 @@ interface LibraryItemSheetProps {
 export function LibraryItemSheet({ originalId, profileId, libraryEntryId, originalData, onClose }: LibraryItemSheetProps) {
   const navigate = useNavigate();
   const [original, setOriginal] = useState<any>(originalData || null);
+  const [originalLoadError, setOriginalLoadError] = useState<string | null>(null);
   const [sheetDetail, setSheetDetail] = useState<any>(null);
 
   const [entryStatus, setEntryStatus] = useState<"watched" | "want_to_watch">("watched");
@@ -27,9 +28,12 @@ export function LibraryItemSheet({ originalId, profileId, libraryEntryId, origin
   const [currentPeakScore, setCurrentPeakScore] = useState<number>(1000);
   const [preThoughts, setPreThoughts] = useState<string>("");
   const [afterThoughts, setAfterThoughts] = useState<string>("");
-  const [creditedWorksCount, setCreditedWorksCount] = useState<number>(0);
+  const [creditedWorksCount, setCreditedWorksCount] = useState<number>(
+    typeof originalData?.creditedWorksCount === "number" ? originalData.creditedWorksCount : 0,
+  );
 
   useEffect(() => {
+    setOriginalLoadError(null);
     if (originalData) {
       setOriginal(originalData);
     } else if (originalId) {
@@ -38,20 +42,26 @@ export function LibraryItemSheet({ originalId, profileId, libraryEntryId, origin
           if (res.ok) {
             const json = await res.json();
             setOriginal(json.data);
+          } else {
+            setOriginalLoadError(getSafeApiErrorMessage(res, "Unable to load item details."));
           }
         })
-        .catch(console.error);
+        .catch(() => {
+          setOriginalLoadError("Unable to reach server.");
+        });
     }
   }, [originalId, originalData]);
 
   useEffect(() => {
-    if (!libraryEntryId && !originalId) return;
-    const targetId = libraryEntryId || originalId;
-    apiFetch(`/library/entry/${targetId}`)
+    if (!libraryEntryId) return;
+    apiFetch(`/library/entry/${libraryEntryId}`)
       .then(async (res) => {
         if (!res.ok) {
-          const sheetRes = await apiFetch(`/library/sheet/${targetId}`).catch(() => null);
-          if (!sheetRes || !sheetRes.ok) return null;
+          const sheetRes = await apiFetch(`/library/sheet/${libraryEntryId}`);
+          if (!sheetRes.ok) {
+            showToast(getSafeApiErrorMessage(sheetRes, "Failed to load ledger entry"), "error");
+            return null;
+          }
           const sheetJson = await sheetRes.json().catch(() => ({}));
           return sheetJson.data;
         }
@@ -79,7 +89,9 @@ export function LibraryItemSheet({ originalId, profileId, libraryEntryId, origin
           setCreditedWorksCount(data.creditedWorksCount);
         }
       })
-      .catch(console.error);
+      .catch(() => {
+        showToast("Network error while loading ledger details", "error");
+      });
   }, [libraryEntryId, originalId]);
 
   const hasBreakdown = Boolean(
@@ -88,12 +100,13 @@ export function LibraryItemSheet({ originalId, profileId, libraryEntryId, origin
     (sheetDetail?.postImpression && sheetDetail.postImpression.trim().length > 0)
   );
 
-  const handleStatusChange = (newStatus: "watched" | "want_to_watch") => {
+  const handleStatusChange = async (newStatus: "watched" | "want_to_watch") => {
     if (entryStatus === "watched" && newStatus === "want_to_watch") {
       // One-way transition only: watched items cannot be reverted to watchlist
       return;
     }
 
+    const prevStatus = entryStatus;
     setEntryStatus(newStatus);
     const targetId = sheetDetail?.id || libraryEntryId || originalId;
     if (!targetId) return;
@@ -107,11 +120,24 @@ export function LibraryItemSheet({ originalId, profileId, libraryEntryId, origin
 
     const apiStatus = "WANT_TO_WATCH";
 
-    apiFetch(`/library/${targetId}/update`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: apiStatus }),
-    }).catch(console.error);
+    try {
+      const res = await apiFetch(`/library/${targetId}/update`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: apiStatus }),
+      });
+      if (res.ok) {
+        showToast("Status updated", "success");
+      } else {
+        setEntryStatus(prevStatus);
+        if (!isAuthGuardBlocked(res)) {
+          showToast(getSafeApiErrorMessage(res, "Failed to update status"), "error");
+        }
+      }
+    } catch {
+      setEntryStatus(prevStatus);
+      showToast("Network error while updating status", "error");
+    }
   };
 
   const handleOpenFullViewer = (editMode: boolean = false) => {
@@ -237,11 +263,11 @@ export function LibraryItemSheet({ originalId, profileId, libraryEntryId, origin
                     <p className="text-[10px] font-bold uppercase tracking-widest text-[#D97706] group-hover:text-amber-400 pl-3.5 transition-colors flex items-center gap-1">
                       {hasBreakdown ? (
                         <>
-                          Read Full Breakdown <ArrowRight className="w-3 h-3" />
+                          Read Full Thoughts <ArrowRight className="w-3 h-3" />
                         </>
                       ) : (
                         <>
-                          Add Breakdown <ArrowRight className="w-3 h-3" />
+                          Add Thoughts <ArrowRight className="w-3 h-3" />
                         </>
                       )}
                     </p>
@@ -260,7 +286,7 @@ export function LibraryItemSheet({ originalId, profileId, libraryEntryId, origin
                   </div>
 
                   <p className="text-xs text-white/70 italic leading-relaxed pl-3 border-l-2 border-amber-500/40">
-                    "{preThoughts || original?.description || "Added to watchlist. Mark as watched to record your Surge score and write a breakdown."}"
+                    "{preThoughts || original?.description || "Added to watchlist. Mark as watched to record your Surge score and write your thoughts."}"
                   </p>
                 </div>
               )}
@@ -300,18 +326,20 @@ export function LibraryItemSheet({ originalId, profileId, libraryEntryId, origin
                   <span className="text-white/40 text-xs font-bold group-hover:translate-x-0.5 transition-transform">→</span>
                 </button>
 
-                <button
-                  onClick={() => {
-                    onClose();
-                    navigate(`/saved-works/${originalId}?artistId=${profileId}&mode=created`);
-                  }}
-                  className="flex-1 py-3 px-4 rounded-xl bg-white/[0.04] border border-white/10 hover:bg-white/[0.08] hover:border-white/20 transition-all text-left flex justify-between items-center group cursor-pointer"
-                >
-                  <span className="text-[9px] font-black uppercase tracking-wider text-white/80 group-hover:text-white transition-colors truncate">
-                    My Works ({creditedWorksCount})
-                  </span>
-                  <span className="text-white/40 text-xs font-bold group-hover:translate-x-0.5 transition-transform">→</span>
-                </button>
+                {(creditedWorksCount > 0 || original?.hasWorkByProfile || originalData?.hasWorkByProfile) && (
+                  <button
+                    onClick={() => {
+                      onClose();
+                      navigate(`/saved-works/${originalId}?artistId=${profileId}&mode=created`);
+                    }}
+                    className="flex-1 py-3 px-4 rounded-xl bg-white/[0.04] border border-white/10 hover:bg-white/[0.08] hover:border-white/20 transition-all text-left flex justify-between items-center group cursor-pointer"
+                  >
+                    <span className="text-[9px] font-black uppercase tracking-wider text-white/80 group-hover:text-white transition-colors truncate">
+                      Works ({creditedWorksCount})
+                    </span>
+                    <span className="text-white/40 text-xs font-bold group-hover:translate-x-0.5 transition-transform">→</span>
+                  </button>
+                )}
               </div>
 
               {/* Primary Hero Action Button */}
@@ -332,7 +360,7 @@ export function LibraryItemSheet({ originalId, profileId, libraryEntryId, origin
                   className="w-full py-3.5 px-4 rounded-2xl bg-amber-500 hover:bg-amber-400 text-black font-black uppercase tracking-widest text-xs transition-all flex items-center justify-center gap-2 shadow-[0_0_24px_rgba(245,158,11,0.25)] hover:shadow-[0_0_32px_rgba(245,158,11,0.4)] cursor-pointer font-extrabold"
                 >
                   <Sparkles className="w-4 h-4" />
-                  <span>Add Breakdown</span>
+                  <span>Add Thoughts</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               )}
@@ -340,7 +368,11 @@ export function LibraryItemSheet({ originalId, profileId, libraryEntryId, origin
           </>
         ) : (
           <div className="py-12 text-center text-white/40 text-sm">
-            Item details loading...
+            {originalLoadError ? (
+              <span className="text-red-400">{originalLoadError}</span>
+            ) : (
+              "Item details loading..."
+            )}
           </div>
         )}
       </motion.div>

@@ -6,7 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { ModalWrapper } from "../../shared/modals/ModalWrapper";
 import { ArtistAvatar } from "../../../components/ArtistAvatar";
 import { FHLoader } from "../../../components/FHLoader";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage } from "@/lib/api";
 
 export interface FavoriteProfileItem {
   id: string;
@@ -61,14 +61,10 @@ export const FavoritesListModal: React.FC<FavoritesListModalProps> = ({
         const res = await apiFetch(endpoint);
 
         if (!res.ok) {
-          let message = `Failed to load (${res.status})`;
-          try {
-            const errJson = await res.json();
-            message = errJson.error || errJson.message || message;
-          } catch {
-            // Keep HTTP status message
-          }
-          setErrorByTab((prev) => ({ ...prev, [tab]: message }));
+          setErrorByTab((prev) => ({
+            ...prev,
+            [tab]: getSafeApiErrorMessage(res, "Failed to load list."),
+          }));
           return;
         }
 

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { X, Lock, Key, AlertCircle, CheckCircle2 } from "lucide-react";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage } from "@/lib/api";
 import { PasswordRulesChecklist, isPasswordValid } from "@/components/PasswordRulesChecklist";
 
 interface PasswordResetModalProps {
@@ -27,7 +27,7 @@ export function PasswordResetModal({ isOpen, onClose }: PasswordResetModalProps)
     }
     if (!isPasswordValid(newPassword)) {
       setStatus("error");
-      setErrorMessage("Password must be at least 8 characters with uppercase, lowercase, and number (e.g. SecurePass123).");
+      setErrorMessage("Password must be at least 8 characters with uppercase, lowercase, and a number.");
       return;
     }
     
@@ -53,17 +53,16 @@ export function PasswordResetModal({ isOpen, onClose }: PasswordResetModalProps)
           }, 300);
         }, 1500);
       } else {
-        const errData = await res.json().catch(() => ({}));
         setStatus("error");
-        let msg = errData.error || errData.message || `Password update failed (HTTP ${res.status}).`;
-        if (res.status === 422 || msg.includes("Unable to process")) {
-          msg = "Password validation failed: Must be 8+ chars with uppercase, lowercase & number (e.g. SecurePass123).";
-        }
+        const msg =
+          res.status === 422
+            ? "Password validation failed: Must be 8+ chars with uppercase, lowercase, and a number."
+            : getSafeApiErrorMessage(res, "Password update failed. Please verify your current password.");
         setErrorMessage(msg);
       }
-    } catch (err) {
+    } catch {
       setStatus("error");
-      setErrorMessage(`Network error: ${String(err)}`);
+      setErrorMessage("Network error: Unable to reach the server. Please try again.");
     } finally {
       setIsSubmitting(false);
     }

@@ -14,7 +14,7 @@ import {
   Video,
   X
 } from "lucide-react";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage } from "@/lib/api";
 import { extractSrcId } from "@/utils/embed";
 import { useAuth } from "@/context/AuthContext";
 import { OriginalSearchInput } from "./OriginalSearchInput";
@@ -253,8 +253,7 @@ export function AdminOriginalModal({ onSuccess }: AdminOriginalModalProps) {
         setReleaseSrcId("");
         if (onSuccess) onSuccess();
       } else {
-        const errData = await res.json().catch(() => ({}));
-        const errMsg = errData.error || errData.message || `Failed to upload official release (HTTP ${res.status}). Ensure Admin session is active.`;
+        const errMsg = getSafeApiErrorMessage(res, "Failed to upload official release. Ensure Admin session is active.");
         setMessage({ text: errMsg, type: "error" });
       }
     } catch (err) {

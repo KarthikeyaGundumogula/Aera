@@ -23,7 +23,7 @@
  */
 
 import { useState, useEffect } from 'react';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, getSafeApiErrorMessage } from '@/lib/api';
 
 // ─── Response Hit Types ────────────────────────────────────────────────────────
 
@@ -166,16 +166,9 @@ export async function fetchSearchResults(
   const res = await apiFetch(buildSearchUrl(category, trimmed), { signal });
 
   if (!res.ok) {
-    if (res.status === 429) {
-      throw new Error('Too many search requests. Please wait a moment.');
-    }
-    const errorJson = await res.json().catch(() => null);
-    const msg =
-      errorJson?.message ||
-      errorJson?.error ||
-      res.apiError?.message ||
-      `Search request failed (${res.status})`;
-    throw new Error(msg);
+    throw new Error(
+      getSafeApiErrorMessage(res, 'Search request failed. Please try again.')
+    );
   }
 
   const json = await res.json().catch(() => ({}));
@@ -275,10 +268,10 @@ export function useSearchQuery(
         if (controller.signal.aborted) return;
         setCache(cacheKey, fresh);
         setResults(fresh);
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (controller.signal.aborted) return;
         const msg =
-          err instanceof Error && err.message
+          err instanceof Error && err.message && !/(typeerror|failed to fetch|networkerror)/i.test(err.message)
             ? err.message
             : 'Search service currently unavailable. Please try again.';
         setError(msg);

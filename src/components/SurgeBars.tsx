@@ -101,9 +101,8 @@ export function SurgeBars({
           if (ratio >= chunkEnd) fillPct = 1;
           else if (ratio > chunkStart) fillPct = (ratio - chunkStart) / 0.2;
         } else {
-          // Bar 6 is the Peak Bar (beyond maxScore)
-          const overRatio = Math.max(0, (score - maxScore) / maxScore);
-          fillPct = Math.min(overRatio / 0.2, 1);
+          // Bar 6 is only rendered when peak is crossed (score > maxScore), so fill 100%
+          fillPct = 1;
         }
         
         const maxHeight = sizeConfig.heights[i];

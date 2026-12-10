@@ -18,7 +18,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams, Navigate } from "react-router-dom";
 import { UploadStudioFlow } from "./components/UploadStudioFlow";
 import { useAuth } from "@/context/AuthContext";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, showToast } from "@/lib/api";
 import type { Original } from "@/types";
 
 export default function UploadPage() {
@@ -49,10 +49,12 @@ export default function UploadPage() {
             works: [],
           }));
           setInitialOriginals(mapped);
+        } else if (isMounted) {
+          showToast(getSafeApiErrorMessage(res, "Failed to load originals list"), "error");
         }
       })
-      .catch((err) => {
-        console.warn("[UploadPage] Failed to fetch initial originals:", err);
+      .catch(() => {
+        if (isMounted) showToast("Network error while loading originals", "error");
       });
 
     return () => {

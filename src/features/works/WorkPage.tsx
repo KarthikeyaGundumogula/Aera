@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage } from "@/lib/api";
 import type { WorkDetail, EditWorkDetail, PosterWorkDetail, ScriptWorkDetail, TheatreItem } from "../../types";
 import { EditViewer } from "./layouts/EditViewer";
 import { PosterViewer } from "./layouts/PosterViewer";
@@ -17,7 +17,7 @@ export default function WorkPage() {
 
   const [workDetail, setWorkDetail] = useState<WorkDetail | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(!isRec);
-  const [hasError, setHasError] = useState<boolean>(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id || isRec) return;
@@ -25,7 +25,7 @@ export default function WorkPage() {
 
     const fetchWork = async () => {
       setIsLoading(true);
-      setHasError(false);
+      setErrorMessage(null);
       try {
         const res = await apiFetch(`/works/${id}`);
         if (res.ok && isMounted) {
@@ -33,14 +33,17 @@ export default function WorkPage() {
           if (json.data) {
             setWorkDetail(json.data);
           } else {
-            setHasError(true);
+            setErrorMessage("Work not found");
           }
         } else if (isMounted) {
-          setHasError(true);
+          setErrorMessage(
+            res.status === 404
+              ? "Work not found"
+              : getSafeApiErrorMessage(res, "Failed to load work.")
+          );
         }
-      } catch (err) {
-        console.error("[WorkPage] Failed to fetch work details:", err);
-        if (isMounted) setHasError(true);
+      } catch {
+        if (isMounted) setErrorMessage("Unable to reach server. Please try again.");
       } finally {
         if (isMounted) setIsLoading(false);
       }
@@ -73,11 +76,11 @@ export default function WorkPage() {
     );
   }
 
-  if (hasError || !workDetail) {
+  if (errorMessage || !workDetail) {
     return (
-      <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#080807]">
-        <p className="text-white/30 text-[10px] font-black uppercase tracking-[0.4em]">
-          Work not found
+      <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#080807] px-6 text-center">
+        <p className={`text-[10px] font-black uppercase tracking-[0.4em] ${errorMessage && errorMessage !== "Work not found" ? "text-red-400" : "text-white/30"}`}>
+          {errorMessage || "Work not found"}
         </p>
         <button
           onClick={() => navigate("/theatre")}

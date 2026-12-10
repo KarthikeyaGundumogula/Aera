@@ -1,6 +1,7 @@
 import { memo, useMemo } from "react";
 import { motion } from "motion/react";
 import { useNavigate } from "react-router-dom";
+import { Heart } from "lucide-react";
 import { Original, OriginalMaker, OriginalStar } from "../../../types";
 import { PosterImage } from "../../../components/PosterImage";
 
@@ -81,12 +82,32 @@ export const OriginalPosterCard = memo(
       <div style={{ containerType: "inline-size" }} className="w-full h-full">
         <motion.div
           initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{
-            duration: 0.4,
-            delay: index * 0.04,
-            ease: [0.23, 1, 0.32, 1],
-          }}
+          animate={
+            original.hasWorkByProfile
+              ? {
+                  opacity: 1,
+                  y: 0,
+                  borderColor: [
+                    "rgba(255, 255, 255, 0.24)",
+                    "rgba(217, 119, 6, 0.85)",
+                    "rgba(255, 255, 255, 0.24)",
+                  ],
+                }
+              : { opacity: 1, y: 0 }
+          }
+          transition={
+            original.hasWorkByProfile
+              ? {
+                  opacity: { duration: 0.4, delay: index * 0.04, ease: [0.23, 1, 0.32, 1] },
+                  y: { duration: 0.4, delay: index * 0.04, ease: [0.23, 1, 0.32, 1] },
+                  borderColor: { duration: 3.6, repeat: Infinity, ease: "easeInOut" },
+                }
+              : {
+                  duration: 0.4,
+                  delay: index * 0.04,
+                  ease: [0.23, 1, 0.32, 1],
+                }
+          }
           onClick={() => {
             if (onClick) onClick();
             else navigate(`/originals/${original.id}`);
@@ -186,7 +207,7 @@ export const OriginalPosterCard = memo(
               </span>
             </div>
 
-            {(year || original.hasWorkByProfile) && (
+            {(year || original.isFavoritedByProfile || original.hasWorkByProfile) && (
               <div
                 title={
                   original.isFavoritedByProfile && original.hasWorkByProfile
@@ -197,38 +218,25 @@ export const OriginalPosterCard = memo(
                     ? "Work created"
                     : undefined
                 }
-                className="font-black text-white leading-none shrink-0 tabular-nums"
+                className="flex items-center gap-[1.5cqi] font-black text-white leading-none shrink-0 tabular-nums"
                 style={{
                   fontSize: "clamp(1rem, 10cqi, 2rem)",
                   letterSpacing: "-0.04em",
                 }}
               >
+                {original.isFavoritedByProfile && (
+                  <Heart
+                    className="text-[#D97706] fill-[#D97706] shrink-0"
+                    style={{
+                      width: "clamp(0.55rem, 4.5cqi, 0.95rem)",
+                      height: "clamp(0.55rem, 4.5cqi, 0.95rem)",
+                    }}
+                  />
+                )}
                 {year ? `/${year}` : "/"}
-                {original.hasWorkByProfile ? "!" : ""}
               </div>
             )}
           </div>
-
-          {original.isFavoritedByProfile && (
-            <motion.div
-              aria-hidden="true"
-              className="pointer-events-none absolute bottom-0 left-0 right-0"
-              style={{
-                height: "0.5px",
-                background:
-                  "linear-gradient(90deg, rgba(255,255,255,0.24) 0%, rgba(245,158,11,0.95) 50%, rgba(255,255,255,0.24) 100%)",
-                backgroundSize: "200% 100%",
-              }}
-              animate={{
-                backgroundPosition: ["0% 50%", "100% 50%", "0% 50%"],
-              }}
-              transition={{
-                duration: 3.6,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
-            />
-          )}
         </motion.div>
       </div>
     );

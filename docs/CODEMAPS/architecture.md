@@ -84,7 +84,6 @@ src/
 │   ├── index.ts                # Barrel exports
 │   ├── artists.ts              # Artist profile & social schemas
 │   ├── discussions.ts          # Thought threads and comment trees
-│   ├── foyer.ts                # Foyer artists & spotlight contracts
 │   ├── ledger.ts               # Ledger items, breakdowns, and maker attributions
 │   ├── originals.ts            # Original productions, roles, and stats
 │   ├── reactions.ts            # Reaction types & payloads
@@ -100,8 +99,7 @@ src/
 ## 3. Core Domains
 
 ### A. The Hall (`src/features/hall/`)
-The primary foyer and landing experience. Composed of high-impact modular sections:
-- **Hero Wall:** Dynamic artist dispatches and creative status.
+The primary landing experience. Composed of high-impact modular sections:
 - **Top Originals:** Showcase carousel of premier releases.
 - **Spotlight & YouTube Releases:** Featured video premieres.
 - **Discussions & Thoughts:** Active community threads and debate prompts.

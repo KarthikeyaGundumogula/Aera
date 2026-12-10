@@ -34,6 +34,7 @@ export function ArtistAvatar({
       src.startsWith("/"));
 
   const hasFullSizing = className.includes("w-full") || className.includes("h-full");
+  const roundedClass = /\brounded-/.test(className) ? "" : "rounded-xl";
   const sizeStyle = hasFullSizing
     ? { width: "100%", height: "100%" }
     : size
@@ -46,7 +47,7 @@ export function ArtistAvatar({
         src={src}
         alt={cleanName}
         onError={() => setImgError(true)}
-        className={`object-cover rounded-xl ${className}`}
+        className={`object-cover ${roundedClass} ${className}`}
         style={{ ...sizeStyle, objectPosition: imagePosition }}
       />
     );
@@ -56,7 +57,7 @@ export function ArtistAvatar({
   if (showTitleFallback) {
     return (
       <div
-        className={`relative flex flex-col items-center justify-center bg-black/60 border border-white/10 rounded-xl overflow-hidden p-2 text-center select-none ${className}`}
+        className={`relative flex flex-col items-center justify-center bg-black/60 border border-white/10 ${roundedClass} overflow-hidden p-2 text-center select-none ${className}`}
         style={sizeStyle}
       >
         <div className="flex h-6 w-6 items-center justify-center rounded-lg border border-white/20 bg-white/10 mb-1">

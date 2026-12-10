@@ -66,6 +66,7 @@ export interface Original {
   isFavorited?: boolean;
   isFavoritedByProfile?: boolean;
   hasWorkByProfile?: boolean;
+  creditedWorksCount?: number;
   resonanceSignature?: {
     peakMagnitude: number;
     normalizedSurgeDensity: number;

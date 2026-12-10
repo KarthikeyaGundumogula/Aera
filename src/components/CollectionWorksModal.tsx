@@ -21,7 +21,7 @@ export type LedgerTaggedWork = LedgerCollectionWork;
 import { WallPostCard } from "../features/profile/components/WallPostCard";
 import { WallPost } from "../types/wall";
 import { TheatreItem } from "../types/theatre";
-import { apiFetch } from "../lib/api";
+import { apiFetch, getSafeApiErrorMessage, showToast } from "../lib/api";
 
 export interface CollectionWorksModalProps {
   isOpen: boolean;
@@ -54,10 +54,14 @@ export function CollectionWorksModal({
           if (isMounted) {
             setRemoteWorks(data);
           }
+        } else if (isMounted) {
+          showToast(getSafeApiErrorMessage(res, "Failed to load collection works"), "error");
         }
       })
-      .catch((err) => {
-        console.error("[CollectionWorksModal] Failed to fetch collection works:", err);
+      .catch(() => {
+        if (isMounted) {
+          showToast("Network error while loading collection works", "error");
+        }
       });
     return () => {
       isMounted = false;

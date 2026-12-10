@@ -11,7 +11,7 @@ import { UpdateFestivalModal } from './components/UpdateFestivalModal';
 import { AddPanelistModal } from './components/AddPanelistModal';
 import { OriginalArtist, ReleaseSectionWork, TheatreItem } from '../../types';
 import { PosterImage } from '../../components/PosterImage';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, getSafeApiErrorMessage, showToast } from '@/lib/api';
 import { useAuth } from '../../context/AuthContext';
 
 export function FestivalDetailPage() {
@@ -20,6 +20,8 @@ export function FestivalDetailPage() {
   const { currentArtist } = useAuth();
 
   const [localFestival, setLocalFestival] = useState<any>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
   const [set, setSet] = useState<any>({ id: "set-1", title: "Set" });
   const [spotlightWorks, setSpotlightWorks] = useState<ReleaseSectionWork[]>([]);
   const [theatreWorks, setTheatreWorks] = useState<TheatreItem[]>([]);
@@ -33,20 +35,30 @@ export function FestivalDetailPage() {
   useEffect(() => {
     if (!id) return;
     let isMounted = true;
+    setIsLoading(true);
+    setLoadError(null);
 
     apiFetch(`/festivals/${id}?panelist_limit=12`)
       .then(async (res) => {
-        if (res.ok && isMounted) {
+        if (!isMounted) return;
+        if (res.ok) {
           const json = await res.json();
           const data = json.data;
           setLocalFestival(data);
           if (data?.panelists && Array.isArray(data.panelists)) {
             setBackendPanelists(data.panelists);
           }
+        } else {
+          setLoadError(getSafeApiErrorMessage(res, "Failed to load festival details."));
         }
       })
-      .catch((err) => {
-        console.warn('Failed to fetch festival detail:', err);
+      .catch(() => {
+        if (isMounted) {
+          setLoadError("Unable to reach server. Please try again.");
+        }
+      })
+      .finally(() => {
+        if (isMounted) setIsLoading(false);
       });
 
     return () => {
@@ -61,14 +73,17 @@ export function FestivalDetailPage() {
 
     apiFetch(`/festivals/${id}/spotlight_works?limit=6`)
       .then(async (res) => {
-        if (res.ok && isMounted) {
+        if (!isMounted) return;
+        if (res.ok) {
           const json = await res.json();
           const items = json.data?.items ?? [];
           setSpotlightWorks(items);
+        } else {
+          showToast(getSafeApiErrorMessage(res, "Failed to load spotlight works"), "error");
         }
       })
-      .catch((err) => {
-        console.warn('Failed to fetch festival spotlight works:', err);
+      .catch(() => {
+        if (isMounted) showToast("Network error loading spotlight works", "error");
       });
 
     return () => {
@@ -83,7 +98,8 @@ export function FestivalDetailPage() {
 
     apiFetch(`/festivals/${id}/theatre_works?limit=8`)
       .then(async (res) => {
-        if (res.ok && isMounted) {
+        if (!isMounted) return;
+        if (res.ok) {
           const json = await res.json();
           const items = json.data?.items ?? [];
           const mapped: TheatreItem[] = items.map((w: any) => ({
@@ -96,10 +112,12 @@ export function FestivalDetailPage() {
             platform: w.platform?.toLowerCase(),
           }));
           setTheatreWorks(mapped);
+        } else {
+          showToast(getSafeApiErrorMessage(res, "Failed to load festival works"), "error");
         }
       })
-      .catch((err) => {
-        console.warn('Failed to fetch festival theatre works:', err);
+      .catch(() => {
+        if (isMounted) showToast("Network error loading festival works", "error");
       });
 
     return () => {
@@ -145,7 +163,22 @@ export function FestivalDetailPage() {
     void navigator.clipboard?.writeText(shareUrl);
   }, [localFestival?.title]);
 
-  if (!localFestival || !set) return null;
+  if (!localFestival || !set) {
+    if (isLoading) return null;
+    return (
+      <div className="min-h-screen bg-black flex flex-col items-center justify-center gap-4 text-white px-6 text-center">
+        <p className={`text-xs uppercase tracking-widest ${loadError ? "text-red-400" : "text-white/40"}`}>
+          {loadError || "Festival not found"}
+        </p>
+        <button
+          onClick={() => navigate(-1)}
+          className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-[10px] font-black uppercase tracking-widest cursor-pointer"
+        >
+          Go Back
+        </button>
+      </div>
+    );
+  }
 
   const isLive = localFestival.status === 'LIVE';
   const isOrganizer = Boolean(

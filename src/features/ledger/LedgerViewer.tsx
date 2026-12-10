@@ -52,6 +52,7 @@ import { PosterImage } from "@/components/PosterImage";
 import { formatReleaseYear } from "@/utils/time";
 import { useAuth } from "../../context/AuthContext";
 import { ConfirmDeleteModal } from "../shared/modals/ConfirmDeleteModal";
+import { CinematicToast } from "../shared/modals/CinematicToast";
 
 // ─── Easing constant (strong ease-out per Emil design-eng principles) ──────────
 const EASE_OUT: [number, number, number, number] = [0.23, 1, 0.32, 1];
@@ -549,11 +550,11 @@ function InPlaceBreakdownEditor({
       <div className="flex items-center justify-between flex-wrap gap-3">
         <span className="text-[10px] font-black uppercase tracking-[0.25em] text-amber-400 flex items-center gap-1.5">
           <Sparkles className="w-3.5 h-3.5" />
-          Edit Experience & Breakdown
+          Edit Experience & Thoughts
         </span>
         {savedSuccess && (
           <span className="text-xs font-bold text-emerald-400 flex items-center gap-1">
-            <Check className="w-4 h-4" /> Breakdown Saved!
+            <Check className="w-4 h-4" /> Thoughts Saved!
           </span>
         )}
       </div>
@@ -597,10 +598,10 @@ function InPlaceBreakdownEditor({
         </div>
       </div>
 
-      {/* Opening statement Input */}
+      {/* Opening line Input */}
       <div className="space-y-2">
         <label className="text-[10px] font-bold uppercase tracking-wider text-white/60">
-          Opening Statement
+          Opening Line
         </label>
         <textarea
           value={preThoughts}
@@ -671,7 +672,7 @@ function InPlaceBreakdownEditor({
           onClick={handleSaveInPlace}
           className="py-3 px-6 rounded-xl bg-amber-500 text-black font-black uppercase text-[10px] tracking-[0.2em] hover:bg-amber-400 transition-all cursor-pointer shadow-lg shadow-amber-500/20"
         >
-          Save Breakdown
+          Save Thoughts
         </button>
         <button
           onClick={() => setIsEditing(false)}
@@ -686,7 +687,7 @@ function InPlaceBreakdownEditor({
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, isAuthGuardBlocked, showToast } from "@/lib/api";
 
 export function LedgerViewer() {
   const { id } = useParams<{ id: string }>();
@@ -694,18 +695,31 @@ export function LedgerViewer() {
   const [searchParams] = useSearchParams();
   const [copied, setCopied] = useState(false);
   const [remoteEntry, setRemoteEntry] = useState<LedgerItem | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const { currentArtist, refreshProfile } = useAuth();
 
   useEffect(() => {
     if (!id) return;
     let isMounted = true;
+    setLoadError(null);
 
     apiFetch(`/library/entry/${id}`)
       .then(async (res) => {
-        if (!res.ok || !isMounted) return;
+        if (!isMounted) return;
+        if (!res.ok) {
+          setLoadError(
+            res.status === 404
+              ? "Entry not found"
+              : getSafeApiErrorMessage(res, "Failed to load entry details.")
+          );
+          return;
+        }
         const json = await res.json().catch(() => ({}));
         const item = json.data;
-        if (!item || !item.id) return;
+        if (!item || !item.id) {
+          setLoadError("Entry not found");
+          return;
+        }
 
         const st = String(item.status || "").toLowerCase();
         const firstStar = item.stars?.[0];
@@ -745,8 +759,10 @@ export function LedgerViewer() {
           artistColorTheme: item.artistColorTheme || "",
         });
       })
-      .catch((err) => {
-        console.error("[LedgerViewer] Failed to fetch entry details:", err);
+      .catch(() => {
+        if (isMounted) {
+          setLoadError("Unable to reach server. Please try again.");
+        }
       });
 
     return () => {
@@ -782,22 +798,23 @@ export function LedgerViewer() {
     try {
       let res = await apiFetch(`/library/${entry.id}/delete`, {
         method: "DELETE",
-      }).catch(() => null);
-      if ((!res || !res.ok) && entry.originalId && entry.originalId !== entry.id) {
+      });
+      if (!res.ok && entry.originalId && entry.originalId !== entry.id) {
         res = await apiFetch(`/library/${entry.originalId}/delete`, {
           method: "DELETE",
-        }).catch(() => null);
+        });
       }
-      if (res?.ok) {
+      if (res.ok) {
         window.dispatchEvent(new CustomEvent("ledgerUpdated"));
         window.dispatchEvent(new CustomEvent("libraryUpdated"));
         await refreshProfile?.();
+        showToast("Removed from Ledger", "success");
         navigate(-1);
-      } else {
-        console.error("[LedgerViewer] Failed to delete entry, status:", res?.status);
+      } else if (!isAuthGuardBlocked(res)) {
+        triggerToast(getSafeApiErrorMessage(res, "Failed to remove entry from Ledger"));
       }
-    } catch (e) {
-      console.error("[LedgerViewer] Error deleting ledger entry:", e);
+    } catch {
+      triggerToast("Network error while removing entry");
     } finally {
       setIsDeleting(false);
       setIsDeleteModalOpen(false);
@@ -877,13 +894,27 @@ export function LedgerViewer() {
 
   const alreadyInUserLedger = false;
   const [addedToLedger, setAddedToLedger] = useState(alreadyInUserLedger);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const triggerToast = (msg: string) => {
+    setToastMessage(msg);
+    if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+    toastTimeoutRef.current = setTimeout(() => setToastMessage(null), 3000);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+    };
+  }, []);
 
   if (!entry) {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center">
         <div className="text-center space-y-3">
-          <p className="text-[9px] font-black uppercase tracking-[0.4em] text-white/20">
-            Entry not found
+          <p className={`text-[9px] font-black uppercase tracking-[0.4em] ${loadError && loadError !== "Entry not found" ? "text-red-400" : "text-white/20"}`}>
+            {loadError || "Entry not found"}
           </p>
           <button
             onClick={() => navigate(-1)}
@@ -921,6 +952,14 @@ export function LedgerViewer() {
   };
 
   const handleSaveInPlace = async () => {
+    const prevSnapshot = {
+      status: entry.status,
+      preThoughts: entry.preThoughts,
+      afterThoughts: entry.afterThoughts,
+      surgeScore: entry.surgeScore,
+      watchedAt: entry.watchedAt,
+    };
+
     entry.status = entryStatus;
     entry.preThoughts = preThoughts || "";
     entry.afterThoughts = entryStatus === "watched" ? afterThoughts || "" : "";
@@ -941,9 +980,18 @@ export function LedgerViewer() {
       ),
     );
 
+    const rollbackEntry = () => {
+      entry.status = prevSnapshot.status;
+      entry.preThoughts = prevSnapshot.preThoughts;
+      entry.afterThoughts = prevSnapshot.afterThoughts;
+      entry.surgeScore = prevSnapshot.surgeScore;
+      entry.watchedAt = prevSnapshot.watchedAt;
+    };
+
     try {
+      let saveRes = null;
       if (isValidUuid) {
-        await apiFetch(`/library/${entry.id}/update`, {
+        saveRes = await apiFetch(`/library/${entry.id}/update`, {
           method: "POST",
           body: JSON.stringify({
             pre_thought: preThoughts.trim() || null,
@@ -954,7 +1002,7 @@ export function LedgerViewer() {
           }),
         });
       } else if (isValidOriginalUuid) {
-        await apiFetch(`/library/new`, {
+        saveRes = await apiFetch(`/library/new`, {
           method: "POST",
           body: JSON.stringify({
             original_id: entry.originalId,
@@ -968,6 +1016,15 @@ export function LedgerViewer() {
           }),
         });
       }
+
+      if (saveRes && !saveRes.ok) {
+        rollbackEntry();
+        if (!isAuthGuardBlocked(saveRes)) {
+          triggerToast(getSafeApiErrorMessage(saveRes, "Failed to save thoughts"));
+        }
+        return;
+      }
+
       await refreshProfile();
 
       // Re-fetch entry detail from backend so entry.currentPeakScore and entry.peakSnapshot reflect latest DB state
@@ -997,14 +1054,17 @@ export function LedgerViewer() {
           );
         }
       }
-    } catch (err) {
-      console.warn("Failed to persist breakdown to backend library:", err);
+
+      showToast("Thoughts saved", "success");
+      setSavedSuccess(true);
+      setTimeout(() => {
+        setSavedSuccess(false);
+        setIsEditing(false);
+      }, 1000);
+    } catch {
+      rollbackEntry();
+      triggerToast("Network error while saving thoughts");
     }
-    setSavedSuccess(true);
-    setTimeout(() => {
-      setSavedSuccess(false);
-      setIsEditing(false);
-    }, 1000);
   };
 
   const handleShare = async () => {
@@ -1049,28 +1109,45 @@ export function LedgerViewer() {
   const hasAfterThoughts = Boolean(afterThoughts);
   const hasSurge = entryStatus === "watched" && Boolean(surgeScore);
 
-  const handleAddToLedger = () => {
-    apiFetch(`/library/entry`, {
-      method: "POST",
-      body: JSON.stringify({
-        original_id: entry.originalId,
-        status: "want_to_watch",
-        pre_thoughts: `Added from ${authorProfile.name}'s breakdown.`,
-      }),
-    })
-      .then((res) => {
-        if (res.ok) {
-          setAddedToLedger(true);
-        } else {
-          console.error(
-            "[LedgerViewer] Failed to add entry to library, status:",
-            res.status,
-          );
-        }
-      })
-      .catch((err) => {
-        console.error("[LedgerViewer] Error adding to ledger:", err);
+  const handleAddToLedger = async () => {
+    if (!currentArtist) {
+      triggerToast("Sign in required to add to Ledger");
+      return;
+    }
+    try {
+      const res = await apiFetch(`/library/new`, {
+        method: "POST",
+        body: JSON.stringify({
+          original_id: entry.originalId,
+          visibility: true,
+          pre_thought: `Added from ${authorProfile.name}'s breakdown.`,
+          status: "WANT_TO_WATCH",
+          entry_type: "MOVIE",
+          surge_score: 0,
+        }),
       });
+      if (res.ok) {
+        setAddedToLedger(true);
+        triggerToast("Added to Ledger");
+      } else {
+        const json = await res.json().catch(() => null);
+        const raw = (json?.message || json?.error || "").toLowerCase();
+        if (
+          res.status === 409 ||
+          raw.includes("already") ||
+          raw.includes("exist") ||
+          raw.includes("duplicate") ||
+          raw.includes("unique")
+        ) {
+          setAddedToLedger(true);
+          triggerToast("Already added");
+        } else if (!isAuthGuardBlocked(res)) {
+          triggerToast(getSafeApiErrorMessage(res, "Unable to add to Ledger"));
+        }
+      }
+    } catch {
+      triggerToast("Network error");
+    }
   };
 
   return (
@@ -1186,17 +1263,13 @@ export function LedgerViewer() {
               )}
             </div>
             <div className="ml-auto flex items-center gap-2">
-              {isOwner && (
+              {isOwner && !isEditing && (
                 <button
-                  onClick={() => setIsEditing(!isEditing)}
-                  className={`px-3 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 border cursor-pointer shadow-md ${
-                    isEditing
-                      ? "bg-white text-black border-white font-bold"
-                      : "bg-amber-500 text-black border-amber-500 hover:bg-amber-400 font-bold shadow-amber-500/20"
-                  }`}
+                  onClick={() => setIsEditing(true)}
+                  className="px-3 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 border cursor-pointer shadow-md bg-amber-500 text-black border-amber-500 hover:bg-amber-400 font-bold shadow-amber-500/20"
                 >
                   <Edit3 className="w-3 h-3" />
-                  {isEditing ? "Done" : "Update Breakdown"}
+                  Update Thoughts
                 </button>
               )}
               {isAuthor && (
@@ -1250,7 +1323,7 @@ export function LedgerViewer() {
                     </p>
                     <p className="text-xs text-white/60">
                       Have you watched this film? Mark it as watched to add your
-                      post-watching breakdown.
+                      post-watching thoughts.
                     </p>
                   </div>
                   <button
@@ -1258,7 +1331,7 @@ export function LedgerViewer() {
                     className="py-3 px-5 rounded-xl bg-amber-500 text-black font-black uppercase text-[10px] tracking-[0.15em] hover:bg-amber-400 transition-all cursor-pointer shadow-lg shadow-amber-500/20 flex items-center gap-2 shrink-0"
                   >
                     <Eye className="w-3.5 h-3.5" />
-                    Mark as Watched & Add Breakdown
+                    Mark as Watched & Add Thoughts
                   </button>
                 </div>
               )}
@@ -1440,17 +1513,13 @@ export function LedgerViewer() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            {isOwner && (
+            {isOwner && !isEditing && (
               <button
-                onClick={() => setIsEditing(!isEditing)}
-                className={`px-2.5 py-1 rounded-xl text-[8px] font-black uppercase tracking-wider transition-all flex items-center gap-1 border cursor-pointer shadow-sm ${
-                  isEditing
-                    ? "bg-white text-black border-white font-bold"
-                    : "bg-amber-500 text-black border-amber-500 hover:bg-amber-400 font-bold shadow-amber-500/20"
-                }`}
+                onClick={() => setIsEditing(true)}
+                className="px-2.5 py-1 rounded-xl text-[8px] font-black uppercase tracking-wider transition-all flex items-center gap-1 border cursor-pointer shadow-sm bg-amber-500 text-black border-amber-500 hover:bg-amber-400 font-bold shadow-amber-500/20"
+                aria-label="Update Thoughts"
               >
                 <Edit3 className="w-2.5 h-2.5" />
-                {isEditing ? "Done" : "Update Breakdown"}
               </button>
             )}
             {isAuthor && (
@@ -1509,7 +1578,7 @@ export function LedgerViewer() {
                   </p>
                   <p className="text-xs text-white/60 leading-relaxed">
                     Have you watched this film? Mark it as watched to add your
-                    post-watching breakdown.
+                    post-watching thoughts.
                   </p>
                 </div>
                 <button
@@ -1517,7 +1586,7 @@ export function LedgerViewer() {
                   className="w-full py-2.5 rounded-xl bg-amber-500 text-black font-black uppercase text-[10px] tracking-[0.15em] hover:bg-amber-400 transition-all cursor-pointer shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2"
                 >
                   <Eye className="w-3.5 h-3.5" />
-                  Mark as Watched & Add Breakdown
+                  Mark as Watched & Add Thoughts
                 </button>
               </div>
             )}
@@ -1648,6 +1717,7 @@ export function LedgerViewer() {
           ) : undefined
         }
       />
+      <CinematicToast message={toastMessage} />
     </div>
   );
 }

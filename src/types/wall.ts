@@ -2,7 +2,6 @@
  * Wall — Type definitions for the Artist Wall feature.
  *
  * The Wall is a curated, personal moodboard on an Artist's profile.
- * Posts are distributed exclusively to users who have Favorited the Artist (Foyer).
  *
  * Three post variants:
  *   LINE   — a text-only post (conversational, no framed content)

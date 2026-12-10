@@ -16,7 +16,7 @@
  *      Used by the Sets archive page for infinite scrolling.
  */
 import { useState, useEffect, useCallback } from "react";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, showToast } from "@/lib/api";
 import { Set } from "@/types";
 
 /**
@@ -129,12 +129,18 @@ export function usePaginatedSets(pageSize = 10) {
           setTotalCount(serverTotal);
           setSets((prev) => (append ? [...prev, ...mapped] : mapped));
         } else {
+          showToast(getSafeApiErrorMessage(res, "Failed to load Sets"), "error");
+          if (!append) {
+            setSets([]);
+            setHasMore(false);
+          }
+        }
+      } catch {
+        showToast("Network error while loading Sets", "error");
+        if (!append) {
           setSets([]);
           setHasMore(false);
         }
-      } catch {
-        setSets([]);
-        setHasMore(false);
       } finally {
         setLoading(false);
         setLoadingMore(false);

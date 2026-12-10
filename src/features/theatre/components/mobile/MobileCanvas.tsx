@@ -3,7 +3,7 @@ import { useState, useEffect, useRef, useCallback, useMemo, startTransition } fr
 import { buildMobileClusters, getMobileClusterHeight, MobileCluster } from "../../engine/mobileClusterBuilder";
 import { MobileClusterView } from "./MobileClusterView";
 import { FeedContext } from "../../../../context/FeedContext";
-import { apiFetch } from "../../../../lib/api";
+import { apiFetch, getSafeApiErrorMessage, showToast } from "../../../../lib/api";
 import type { TheatreItem } from "../../../../types";
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -34,10 +34,14 @@ export function MobileCanvas() {
           const built = buildMobileClusters(items).map((c, i) => ({ ...c, id: `${c.id}-p0-${i}` }));
           setClusters(built);
           setNextCursor(cursor);
+        } else if (isMounted) {
+          showToast(getSafeApiErrorMessage(res, "Failed to load Theatre"), "error");
         }
       })
-      .catch((err) => {
-        console.error("[MobileCanvas] Failed to fetch theatre items:", err);
+      .catch(() => {
+        if (isMounted) {
+          showToast("Network error while loading Theatre", "error");
+        }
       })
       .finally(() => {
         if (isMounted) {
@@ -78,11 +82,12 @@ export function MobileCanvas() {
             isLoadingRef.current = false;
           }
         } else {
+          showToast(getSafeApiErrorMessage(res, "Failed to load more works"), "error");
           isLoadingRef.current = false;
         }
       })
-      .catch((err) => {
-        console.error("[MobileCanvas] Failed to load more theatre items:", err);
+      .catch(() => {
+        showToast("Network error while loading more works", "error");
         isLoadingRef.current = false;
       });
   }, []);

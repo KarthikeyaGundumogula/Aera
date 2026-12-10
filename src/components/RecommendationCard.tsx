@@ -24,7 +24,7 @@ import { SurgeBars } from "./SurgeBars";
 import { formatRelativeTime } from "@/utils/time";
 import { useWorkNavigation } from "@/hooks/useWorkNavigation";
 import type { TheatreItem } from "../types/theatre";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, isAuthGuardBlocked } from "@/lib/api";
 import { CinematicToast } from "../features/shared/modals/CinematicToast";
 
 interface Props {
@@ -102,18 +102,15 @@ export const RecommendationCard = memo(function RecommendationCard({
         method,
         body: JSON.stringify(rec.id),
       });
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => null);
+      if (res.ok) {
+        showToast(nextSaved ? "Saved recommendation" : "Removed from saved");
+      } else {
         setInternalSaved(!nextSaved);
-        showToast(
-          errJson?.message ||
-            (res.status === 401
-              ? "Sign in required to save recommendations"
-              : "Failed to update saved state")
-        );
+        if (!isAuthGuardBlocked(res)) {
+          showToast(getSafeApiErrorMessage(res, "Failed to update saved state"));
+        }
       }
-    } catch (err) {
-      console.warn("[RecommendationCard] Failed to toggle save recommendation:", err);
+    } catch {
       setInternalSaved(!nextSaved);
       showToast("Network error while saving recommendation");
     }
@@ -132,17 +129,12 @@ export const RecommendationCard = memo(function RecommendationCard({
         body: JSON.stringify(rec.id),
       });
       if (!res.ok) {
-        const errJson = await res.json().catch(() => null);
         setBoosted(!nextBoosted);
-        showToast(
-          errJson?.message ||
-            (res.status === 401
-              ? "Sign in required to boost recommendations"
-              : "Failed to update boost")
-        );
+        if (!isAuthGuardBlocked(res)) {
+          showToast(getSafeApiErrorMessage(res, "Failed to update boost"));
+        }
       }
-    } catch (err) {
-      console.warn("[RecommendationCard] Failed to toggle boost recommendation:", err);
+    } catch {
       setBoosted(!nextBoosted);
       showToast("Network error while boosting recommendation");
     }
@@ -445,10 +437,10 @@ export const RecommendationCard = memo(function RecommendationCard({
                       }
                     }}
                     className="flex items-center gap-1 text-[8.5px] font-black uppercase tracking-wider text-white/40 hover:text-amber-400 hover:bg-white/[0.06] px-2 py-1 rounded border border-white/10 transition-colors cursor-pointer touch-target-44"
-                    title="View Breakdown"
+                    title="View Thoughts"
                   >
                     <BookOpen className="w-2.5 h-2.5 text-amber-500/70" />
-                    <span>Breakdown</span>
+                    <span>Thoughts</span>
                     <ChevronRight className="w-2.5 h-2.5 opacity-60" />
                   </button>
                 )}
@@ -719,18 +711,15 @@ export const RecommendationCard = memo(function RecommendationCard({
                             method: "POST",
                             body: JSON.stringify({ recommendation_id: rec.id }),
                           });
-                          if (!res.ok) {
-                            const errJson = await res.json().catch(() => null);
+                          if (res.ok) {
+                            showToast("Framed on your wall");
+                          } else {
                             setPinned(false);
-                            showToast(
-                              errJson?.message ||
-                                (res.status === 401
-                                  ? "Sign in required to frame recommendations"
-                                  : "Failed to frame recommendation")
-                            );
+                            if (!isAuthGuardBlocked(res)) {
+                              showToast(getSafeApiErrorMessage(res, "Failed to frame recommendation"));
+                            }
                           }
-                        } catch (e) {
-                          console.warn("[RecommendationCard] frame wall_post error:", e);
+                        } catch {
                           setPinned(false);
                           showToast("Network error while framing recommendation");
                         }

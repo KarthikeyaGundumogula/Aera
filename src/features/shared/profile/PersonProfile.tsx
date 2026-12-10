@@ -7,7 +7,7 @@ import { CreditTag } from "../tags";
 import { ModalWrapper } from "../modals/ModalWrapper";
 import { FavoriteButton } from "../../../components/FavoriteButton";
 import { useAuth } from "../../../context/AuthContext";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, isAuthGuardBlocked, showToast } from "@/lib/api";
 
 interface PersonProfileProps {
   person: OriginalStar | OriginalMaker;
@@ -87,12 +87,17 @@ export const PersonProfile = memo(({ person, delay = 0, type = 'Star' }: PersonP
           method: "POST",
           body: JSON.stringify(targetId),
         });
-        if (!res.ok) {
+        if (res.ok) {
+          showToast(nextState ? "Added to favorites" : "Removed from favorites", "success");
+        } else {
           setIsFavorited(!nextState);
+          if (!isAuthGuardBlocked(res)) {
+            showToast(getSafeApiErrorMessage(res, "Failed to update favorite status"), "error");
+          }
         }
-      } catch (err) {
-        console.warn("[PersonProfile] Favorite request error:", err);
+      } catch {
         setIsFavorited(!nextState);
+        showToast("Network error while updating favorites", "error");
       }
     };
 

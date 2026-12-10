@@ -4,7 +4,7 @@ import { SectionHeader } from "../../../components/SectionHeader";
 import { Sparkles, Sun, Users, QrCode, Film } from "lucide-react";
 import { PosterImage } from "../../../components/PosterImage";
 import { formatReleaseDate } from "@/utils/time";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, showToast } from "@/lib/api";
 import { useState, useEffect } from "react";
 import type { Original } from "@/types/originals";
 
@@ -191,10 +191,14 @@ export function TopOriginalsSection() {
               );
             }
           }
+        } else if (isMounted) {
+          showToast(getSafeApiErrorMessage(res, "Failed to load top originals"), "error");
         }
       })
-      .catch((err) => {
-        console.error("[TopOriginalsSection] Failed to fetch originals:", err);
+      .catch(() => {
+        if (isMounted) {
+          showToast("Network error while loading top originals", "error");
+        }
       });
 
     return () => {

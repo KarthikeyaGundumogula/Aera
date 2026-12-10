@@ -48,18 +48,18 @@ export function AuthRequiredToast() {
           transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
           role="status"
           aria-live="polite"
-          className="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 z-[9999] w-[calc(100vw-24px)] max-w-md pointer-events-auto"
+          className="fixed bottom-20 md:bottom-8 left-1/2 -translate-x-1/2 z-[9999] w-max max-w-[calc(100vw-24px)] pointer-events-auto"
         >
-          <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-black/90 backdrop-blur-2xl border border-amber-500/35 shadow-[0_16px_48px_rgba(0,0,0,0.8),0_0_24px_rgba(217,119,6,0.16)]">
-            <div className="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
-              <Lock className="w-4 h-4 text-amber-400" />
+          <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-black/90 backdrop-blur-2xl border border-[#D97706]/35 shadow-[0_12px_36px_rgba(0,0,0,0.75)]">
+            <div className="w-6 h-6 rounded-lg bg-[#D97706]/15 border border-[#D97706]/30 flex items-center justify-center shrink-0">
+              <Lock className="w-3 h-3 text-[#D97706]" />
             </div>
 
-            <div className="flex-1 min-w-0">
-              <p className="text-[11px] font-bold tracking-wide text-white/90 leading-snug">
-                You are not logged in to perform{" "}
-                <span className="text-amber-400 font-black">
-                  "{toast.operation}"
+            <div className="min-w-0">
+              <p className="text-[10px] font-semibold tracking-wide text-white/90 leading-snug">
+                Sign in to{" "}
+                <span className="text-[#D97706] font-bold">
+                  {toast.operation}
                 </span>
               </p>
             </div>
@@ -70,7 +70,7 @@ export function AuthRequiredToast() {
                 setToast(null);
                 navigate("/profile/login");
               }}
-              className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-[9px] font-black uppercase tracking-[0.2em] transition-colors shrink-0 cursor-pointer"
+              className="px-2.5 py-1 rounded-lg bg-[#D97706] hover:bg-amber-500 text-black text-[9px] font-black uppercase tracking-[0.15em] transition-colors shrink-0 cursor-pointer"
             >
               Sign In
             </button>
@@ -79,9 +79,9 @@ export function AuthRequiredToast() {
               type="button"
               onClick={() => setToast(null)}
               aria-label="Dismiss notification"
-              className="p-1.5 rounded-lg text-white/40 hover:text-white hover:bg-white/10 transition-colors shrink-0 cursor-pointer"
+              className="p-1 rounded-md text-white/40 hover:text-white hover:bg-white/10 transition-colors shrink-0 cursor-pointer"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-3 h-3" />
             </button>
           </div>
         </motion.div>

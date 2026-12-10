@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Youtube } from "lucide-react";
 import { RecentReleasesSection } from "../../shared/components/RecentReleasesSection";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, showToast } from "@/lib/api";
 
 export function YoutubeReleasesSection() {
   const [releases, setReleases] = useState<any[]>([]);
@@ -21,10 +21,12 @@ export function YoutubeReleasesSection() {
             category: "EDIT",
           }));
           setReleases(mapped);
+        } else {
+          showToast(getSafeApiErrorMessage(res, "Failed to load top releases"), "error");
         }
       })
-      .catch((err) => {
-        console.error("[YoutubeReleasesSection] Failed to fetch edit releases:", err);
+      .catch(() => {
+        showToast("Network error while loading top releases", "error");
       });
   }, []);
 

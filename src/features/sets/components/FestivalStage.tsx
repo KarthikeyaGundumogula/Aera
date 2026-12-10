@@ -1,7 +1,7 @@
 import { useState, useEffect, memo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Activity, ArrowRight } from "lucide-react";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, showToast } from "@/lib/api";
 import { PosterImage } from "../../../components/PosterImage";
 
 /**
@@ -33,10 +33,12 @@ export const FestivalStage = memo(function FestivalStage() {
           setActiveFestivals(
             items.filter((f: any) => f.status === "LIVE" || f.status === "UPCOMING")
           );
+        } else {
+          showToast(getSafeApiErrorMessage(res, "Failed to load festivals"), "error");
         }
       })
-      .catch((err) => {
-        console.error("[FestivalStage] Failed to fetch festivals:", err);
+      .catch(() => {
+        showToast("Network error while loading festivals", "error");
       });
   }, []);
 

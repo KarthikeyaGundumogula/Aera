@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { TheatreItem, OriginalArtist, Festival } from "../../../types";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, showToast } from "@/lib/api";
 import { StageIcon } from "../../../components/icons/AppIcons";
 import { TopOriginalsAccordion } from "../../originals/components/TopOriginalsAccordion";
 import { SectionHeader } from "../../../components/SectionHeader";
@@ -56,10 +56,12 @@ export function CenterFeedLayout() {
           const json = await res.json();
           const list = json.data ?? [];
           setItems(list.slice(0, 10));
+        } else {
+          showToast(getSafeApiErrorMessage(res, "Failed to load centre feed"), "error");
         }
       })
-      .catch((err) => {
-        console.error("[CenterFeedLayout] Failed to fetch theatre items:", err);
+      .catch(() => {
+        showToast("Unable to connect to server", "error");
       });
   }, []);
 
@@ -69,10 +71,12 @@ export function CenterFeedLayout() {
         if (res.ok) {
           const json = await res.json();
           setFestivals(json.data ?? []);
+        } else {
+          showToast(getSafeApiErrorMessage(res, "Failed to load festivals"), "error");
         }
       })
-      .catch((err) => {
-        console.error("[CenterFeedLayout] Failed to fetch festivals:", err);
+      .catch(() => {
+        showToast("Unable to connect to server", "error");
       });
   }, []);
 
@@ -83,10 +87,12 @@ export function CenterFeedLayout() {
           const json = await res.json();
           const raw = (json.data ?? []).slice(0, 5);
           setHeroOriginals(raw);
+        } else {
+          showToast(getSafeApiErrorMessage(res, "Failed to load featured originals"), "error");
         }
       })
-      .catch((err) => {
-        console.error("[CenterFeedLayout] Failed to fetch hero originals:", err);
+      .catch(() => {
+        showToast("Unable to connect to server", "error");
       });
   }, []);
 

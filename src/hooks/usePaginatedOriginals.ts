@@ -16,7 +16,7 @@
  *      Used by the Originals gallery and search pages for infinite scrolling.
  */
 import { useState, useEffect, useCallback } from "react";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, showToast } from "@/lib/api";
 import { Original } from "@/types";
 
 /**
@@ -118,6 +118,7 @@ export function usePaginatedOriginals(pageSize = 24) {
         setHasMore(next !== null);
         setTotalCount(json.meta?.totalCount ?? mapped.length);
       } else {
+        showToast(getSafeApiErrorMessage(res, "Failed to load Originals"), "error");
         if (isInitial) {
           setItems([]);
           setHasMore(false);
@@ -125,6 +126,7 @@ export function usePaginatedOriginals(pageSize = 24) {
         }
       }
     } catch {
+      showToast("Network error while loading Originals", "error");
       if (isInitial) {
         setItems([]);
         setHasMore(false);

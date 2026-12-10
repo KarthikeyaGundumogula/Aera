@@ -22,7 +22,7 @@ import { ProfileHero } from "../shared/profile/ProfileHero";
 import { FavoritesListModal } from "./components/FavoritesListModal";
 import { WallFeed } from "./components/WallFeed";
 import { useAuth, parseColorTheme } from "../../context/AuthContext";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, isAuthGuardBlocked, showToast } from "@/lib/api";
 import type { TheatreItem, Original } from "../../types";
 import type { WallPost } from "../../types/wall";
 import { DEFAULT_AVATAR_PLACEHOLDER } from "@/constants/placeholders";
@@ -170,6 +170,7 @@ const ProfilePage: React.FC = () => {
   const [isFavorited, setIsFavorited] = useState(false);
   const [isFavoritesModalOpen, setIsFavoritesModalOpen] = useState(false);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const [profileLoadError, setProfileLoadError] = useState<string | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get("tab")?.toUpperCase();
   const [backendProfile, setBackendProfile] = useState<ProfileDisplayData | null>(null);
@@ -316,6 +317,7 @@ const ProfilePage: React.FC = () => {
     }
 
     (async () => {
+      setProfileLoadError(null);
       try {
         const res = await apiFetch(`/profiles/get_profile_details/${cleanHandle}`, {
           signal: abortController.signal,
@@ -375,6 +377,7 @@ const ProfilePage: React.FC = () => {
                 castPreview: og.castPreview,
                 isFavoritedByProfile: Boolean(og.isFavoritedByProfile),
                 hasWorkByProfile: Boolean(og.hasWorkByProfile),
+                creditedWorksCount: typeof og.creditedWorksCount === "number" ? og.creditedWorksCount : 0,
                 stats: {
                   presence: og.presence ?? 0,
                   members: 0,
@@ -392,10 +395,12 @@ const ProfilePage: React.FC = () => {
             setIsInitialLoading(false);
             return;
           }
+        } else if (!abortController.signal.aborted && res.status !== 404) {
+          setProfileLoadError(getSafeApiErrorMessage(res, "Failed to load profile."));
         }
       } catch (e: any) {
         if (e?.name !== "AbortError" && !abortController.signal.aborted) {
-          console.warn("Backend get_profile_details failed:", e);
+          setProfileLoadError("Unable to reach server. Please try again.");
         }
       }
 
@@ -459,9 +464,11 @@ const ProfilePage: React.FC = () => {
             setBackendWorks(items);
             setWorksNextCursor(cursor);
             profileLoadedTabs.add("THEATRE");
+          } else {
+            showToast(getSafeApiErrorMessage(res, "Failed to load works"), "error");
           }
-        } catch (e) {
-          console.warn("Failed to fetch works feed from backend:", e);
+        } catch {
+          showToast("Network error while loading works", "error");
         }
       })();
       return () => {
@@ -495,9 +502,11 @@ const ProfilePage: React.FC = () => {
             }));
             setBackendOriginals(mapped);
             profileLoadedTabs.add("FILMOGRAPHY");
+          } else {
+            showToast(getSafeApiErrorMessage(res, "Failed to load filmography"), "error");
           }
-        } catch (e) {
-          console.warn("Failed to fetch talent filmography from backend:", e);
+        } catch {
+          showToast("Network error while loading filmography", "error");
         }
       })();
       return () => {
@@ -513,9 +522,11 @@ const ProfilePage: React.FC = () => {
             const items = json.data ?? [];
             setBackendWallPosts(items);
             profileLoadedTabs.add("WALL");
+          } else {
+            showToast(getSafeApiErrorMessage(res, "Failed to load wall"), "error");
           }
-        } catch (e) {
-          console.warn("Failed to fetch wall feed from backend:", e);
+        } catch {
+          showToast("Network error while loading wall", "error");
         }
       })();
       return () => {
@@ -542,9 +553,11 @@ const ProfilePage: React.FC = () => {
         } else {
           setWorksNextCursor(null);
         }
+      } else {
+        showToast(getSafeApiErrorMessage(res, "Failed to load more works"), "error");
       }
-    } catch (e) {
-      console.warn("Failed to load more artist works:", e);
+    } catch {
+      showToast("Network error while loading more works", "error");
     } finally {
       setIsWorksLoadingMore(false);
     }
@@ -574,6 +587,7 @@ const ProfilePage: React.FC = () => {
             castPreview: og.castPreview,
             isFavoritedByProfile: Boolean(og.isFavoritedByProfile),
             hasWorkByProfile: Boolean(og.hasWorkByProfile),
+            creditedWorksCount: typeof og.creditedWorksCount === "number" ? og.creditedWorksCount : 0,
             stats: {
               presence: og.presence ?? 0,
               members: 0,
@@ -589,9 +603,11 @@ const ProfilePage: React.FC = () => {
           });
         }
         setLibraryNextCursor(nextCursor);
+      } else {
+        showToast(getSafeApiErrorMessage(res, "Failed to load more library items"), "error");
       }
-    } catch (e) {
-      console.warn("Failed to load more library originals:", e);
+    } catch {
+      showToast("Network error while loading more library items", "error");
     } finally {
       setIsLibraryLoadingMore(false);
     }
@@ -625,15 +641,19 @@ const ProfilePage: React.FC = () => {
           body: JSON.stringify(profile.id),
         });
 
-        if (!res.ok) {
-          console.warn(`[ProfilePage] Favorite request failed with status ${res.status}`);
+        if (res.ok) {
+          showToast(nextState ? "Added to favorites" : "Removed from favorites", "success");
+        } else {
           setIsFavorited(!nextState);
           setBackendProfile(prev => prev ? { ...prev, favoritesCount: currentNum.toLocaleString() } : prev);
+          if (!isAuthGuardBlocked(res)) {
+            showToast(getSafeApiErrorMessage(res, "Failed to update favorite status"), "error");
+          }
         }
-      } catch (e) {
-        console.warn("[ProfilePage] Failed to update favorite status on backend:", e);
+      } catch {
         setIsFavorited(!nextState);
         setBackendProfile(prev => prev ? { ...prev, favoritesCount: currentNum.toLocaleString() } : prev);
+        showToast("Network error while updating favorites", "error");
       }
     }
   };
@@ -669,8 +689,8 @@ const ProfilePage: React.FC = () => {
     return (
       <div className="min-h-screen bg-surface-deep flex items-center justify-center p-6 text-center">
         <div>
-          <h1 className="text-4xl font-black uppercase tracking-tighter mb-4 text-white/20">
-            Archive Not Found
+          <h1 className={`text-4xl font-black uppercase tracking-tighter mb-4 ${profileLoadError ? "text-red-400" : "text-white/20"}`}>
+            {profileLoadError || "Archive Not Found"}
           </h1>
           <button
             onClick={() => navigate("/")}

@@ -1,15 +1,9 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
-import {
-  motion,
-  AnimatePresence,
-  useMotionValue,
-  useSpring,
-  useTransform,
-} from "motion/react";
+import { motion, AnimatePresence } from "motion/react";
+import { useNavigate } from "react-router-dom";
 import {
   X,
   Search,
-  Infinity,
   Film,
   Eye,
   Clock,
@@ -18,14 +12,10 @@ import {
   Loader2,
   AlertCircle,
 } from "lucide-react";
-import type { LedgerItem } from "@/types/ledger";
-import { SurgeScore } from "../../../components/surge/SurgeScore";
-import { SurgeInputSection } from "../../../components/surge/SurgeInputSection";
 import { PosterImage } from "@/components/PosterImage";
 import { formatReleaseDate } from "@/utils/time";
 import { useSearchQuery } from "@/lib/search";
 import { apiFetch } from "@/lib/api";
-import { useAuth } from "@/context/AuthContext";
 
 // ─── Design Token ─────────────────────────────────────────────────────────────
 const AMBER = "#D97706";
@@ -37,33 +27,7 @@ interface LedgerEntryModalProps {
   onClose: () => void;
 }
 
-type EntryStatus = "want_to_watch" | "watched";
 import type { Original } from "@/types/originals";
-
-// ─── Resonance colour helpers (module-level, not recreated on render) ─────────
-
-function lerpRGB(
-  r1: number,
-  g1: number,
-  b1: number,
-  r2: number,
-  g2: number,
-  b2: number,
-  t: number,
-): string {
-  const clamp = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
-  return `rgb(${clamp(r1 + (r2 - r1) * t)},${clamp(g1 + (g2 - g1) * t)},${clamp(b1 + (b2 - b1) * t)})`;
-}
-
-function scoreRatioToColor(ratio: number): string {
-  if (ratio <= 0) return "rgba(255,255,255,0.30)";
-  if (ratio <= 0.3) return lerpRGB(200, 200, 200, 255, 255, 255, ratio / 0.3);
-  if (ratio <= 0.6)
-    return lerpRGB(255, 255, 255, 255, 220, 140, (ratio - 0.3) / 0.3);
-  if (ratio <= 1.0)
-    return lerpRGB(255, 220, 140, 217, 119, 6, (ratio - 0.6) / 0.4);
-  return lerpRGB(217, 119, 6, 245, 158, 11, Math.min((ratio - 1) * 2, 1));
-}
 
 // ─── Grain overlay ────────────────────────────────────────────────────────────
 
@@ -242,44 +206,25 @@ function CinematicTextarea({
 // ─── Main modal ───────────────────────────────────────────────────────────────
 
 export function LedgerEntryModal({ isOpen, onClose }: LedgerEntryModalProps) {
-  const { currentArtist } = useAuth();
-  const peakLibraryScore = currentArtist?.currentPeakLibrary || 1000;
+  const navigate = useNavigate();
 
   const [existingIds] = useState<string[]>([]);
   const [selectedOriginal, setSelectedOriginal] = useState<Original | null>(
     null,
   );
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [status, setStatus] = useState<EntryStatus>("want_to_watch");
   const [expectations, setExpectations] = useState("");
-  const [afterThoughts, setAfterThoughts] = useState("");
   const [isAdded, setIsAdded] = useState(false);
-
-  // ── Surge score (only used in "watched" mode) ──────────────────────────
-  const [surgeScore, setSurgeScore] = useState(0);
-  const [peakFlash, setPeakFlash] = useState(false); // kept for global flash overlay above modal
 
   // Reset everything on open
   useEffect(() => {
     if (isOpen) {
       setSelectedOriginal(null);
       setIsSearchOpen(false);
-      setStatus("want_to_watch");
       setExpectations("");
-      setAfterThoughts("");
       setIsAdded(false);
-      setSurgeScore(0);
-      setPeakFlash(false);
     }
-  }, [isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Also reset surge when switching away from "watched"
-  useEffect(() => {
-    if (status !== "watched") {
-      setSurgeScore(0);
-      setPeakFlash(false);
-    }
-  }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isOpen]);
 
   // iOS scroll lock
   useEffect(() => {
@@ -312,7 +257,7 @@ export function LedgerEntryModal({ isOpen, onClose }: LedgerEntryModalProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // ── Submit ──────────────────────────────────────────────────────────────────
+  // ── Submit (Pre-watch / Watchlist only) ─────────────────────────────────────
 
   const handleConfirm = useCallback(async () => {
     if (!selectedOriginal || isSubmitting) return;
@@ -323,13 +268,11 @@ export function LedgerEntryModal({ isOpen, onClose }: LedgerEntryModalProps) {
 
     const payload = {
       original_id: isUuid ? selectedOriginal.id : undefined,
-      status: status === "watched" ? "WATCHED" : "WANT_TO_WATCH",
+      status: "WANT_TO_WATCH",
       visibility: true,
       entry_type: "MOVIE",
       pre_thought: expectations.trim() || undefined,
-      post_impression: status === "watched" ? afterThoughts.trim() || undefined : undefined,
-      surge_score: status === "watched" ? (surgeScore || null) : null,
-
+      surge_score: null,
     };
 
     try {
@@ -340,27 +283,6 @@ export function LedgerEntryModal({ isOpen, onClose }: LedgerEntryModalProps) {
 
       if (res.ok) {
         setIsAdded(true);
-
-        const newEntry: LedgerItem = {
-          id: `wl_${Date.now()}`,
-          originalId: selectedOriginal.id,
-          originalName: selectedOriginal.title,
-          originalPosterUrl: selectedOriginal.coverImage,
-          status,
-          preThoughts:
-            status === "want_to_watch"
-              ? expectations || "On the radar."
-              : expectations || "Experienced.",
-          afterThoughts:
-            status === "watched" ? (afterThoughts || "") : "",
-          surgeScore: status === "watched" ? surgeScore : 0,
-          genre: [],
-          starName: "",
-          artistId: "fh-001",
-          releaseYear: "",
-          taggedWorks: [],
-          addedAt: new Date().toISOString(),
-        };
         window.dispatchEvent(new CustomEvent("ledgerUpdated"));
         window.dispatchEvent(new CustomEvent("libraryUpdated"));
         setTimeout(() => onClose(), 1300);
@@ -381,19 +303,77 @@ export function LedgerEntryModal({ isOpen, onClose }: LedgerEntryModalProps) {
           setErrorMsg(`Failed to log entry (HTTP ${res.status}). Verify profile login.`);
         }
       }
-    } catch (err) {
+    } catch {
       setErrorMsg("Network error. Unable to log entry to server.");
     } finally {
       setIsSubmitting(false);
     }
-  }, [selectedOriginal, status, expectations, afterThoughts, surgeScore, isSubmitting, onClose]);
+  }, [selectedOriginal, expectations, isSubmitting, onClose]);
 
-  const canSubmit =
-    selectedOriginal !== null &&
-    (status !== "watched" || surgeScore > 0);
+  const handleGoToWatchedEditor = useCallback(async () => {
+    if (!selectedOriginal) {
+      setIsSearchOpen(true);
+      return;
+    }
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    setErrorMsg(null);
 
-  const submitLabel =
-    status === "watched" ? "Seal the Verdict" : "Log to Ledger";
+    const isUuid = /^[0-9a-fA-F-]{36}$/.test(selectedOriginal.id);
+    if (!isUuid) {
+      setIsSubmitting(false);
+      setErrorMsg("Invalid Original selected.");
+      return;
+    }
+
+    try {
+      const res = await apiFetch("/library/new", {
+        method: "POST",
+        body: JSON.stringify({
+          original_id: selectedOriginal.id,
+          status: "WANT_TO_WATCH",
+          visibility: true,
+          entry_type: "MOVIE",
+          pre_thought: expectations.trim() || undefined,
+          surge_score: null,
+        }),
+      });
+
+      if (res.ok) {
+        const json = await res.json().catch(() => ({}));
+        const entryId = json?.data?.id || selectedOriginal.id;
+        window.dispatchEvent(new CustomEvent("ledgerUpdated"));
+        window.dispatchEvent(new CustomEvent("libraryUpdated"));
+        onClose();
+        navigate(`/ledger/${entryId}?edit=true&status=watched`);
+        return;
+      }
+
+      // If already in Ledger, locate the existing library entry and open its editor
+      const listRes = await apiFetch("/library").catch(() => null);
+      if (listRes?.ok) {
+        const listJson = await listRes.json().catch(() => ({}));
+        const items: any[] = Array.isArray(listJson?.data) ? listJson.data : [];
+        const existing = items.find(
+          (it) => String(it.originalId || it.original_id) === String(selectedOriginal.id),
+        );
+        if (existing?.id) {
+          onClose();
+          navigate(`/ledger/${existing.id}?edit=true&status=watched`);
+          return;
+        }
+      }
+
+      setErrorMsg(`Failed to open Ledger editor (HTTP ${res.status}).`);
+    } catch {
+      setErrorMsg("Network error. Unable to open Ledger editor.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }, [selectedOriginal, expectations, isSubmitting, onClose, navigate]);
+
+  const canSubmit = selectedOriginal !== null && !isSubmitting;
+  const submitLabel = isSubmitting ? "Logging..." : "Log to Ledger";
 
   // ── Render ──────────────────────────────────────────────────────────────────
 
@@ -412,24 +392,6 @@ export function LedgerEntryModal({ isOpen, onClose }: LedgerEntryModalProps) {
             onClick={onClose}
             aria-hidden
           />
-
-          {/* Peak flash (watched mode) */}
-          <AnimatePresence>
-            {peakFlash && (
-              <motion.div
-                key="lem-peak-flash"
-                className="fixed inset-0 z-[220] pointer-events-none"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: [0, 0.14, 0] }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.7, ease: "linear" }}
-                style={{
-                  background: `radial-gradient(ellipse 80% 50% at 50% 50%, ${AMBER_GLOW}, transparent 70%)`,
-                }}
-                aria-hidden
-              />
-            )}
-          </AnimatePresence>
 
           {/* Modal */}
           <motion.div
@@ -558,14 +520,6 @@ export function LedgerEntryModal({ isOpen, onClose }: LedgerEntryModalProps) {
                               Change
                             </span>
                           </div>
-
-                          {surgeScore >= Math.round(peakLibraryScore * 0.42) && (
-                            <div className="absolute top-2 left-2 z-20 -rotate-[8deg] pointer-events-none opacity-95 drop-shadow-[0_4px_4px_rgba(0,0,0,0.6)]">
-                              <div className="inline-block text-[7px] font-mono font-black uppercase tracking-[0.2em] text-[#EF4444] bg-[#050302]/40 border-[1.5px] border-[#EF4444]/90 px-1.5 py-0.5 rounded-[2px] backdrop-blur-md whitespace-nowrap">
-                                PEAK EXP.
-                              </div>
-                            </div>
-                          )}
                         </>
                       ) : (
                         <div className="absolute inset-0 border border-dashed border-white/20 bg-white/[0.02] group-hover:bg-white/[0.04] group-hover:border-white/30 transition-colors flex flex-col items-center justify-center gap-3">
@@ -601,101 +555,52 @@ export function LedgerEntryModal({ isOpen, onClose }: LedgerEntryModalProps) {
                     </AnimatePresence>
                   </div>
 
-                  {/* ── RIGHT COLUMN: Form Fields ─────────────────────── */}
-                  <div className="flex-1 flex flex-col min-w-0 pr-2 sm:pr-0 gap-5">
-                    {/* Status toggle */}
-                    <div className="flex flex-col gap-1.5">
-                      <span className="text-[9px] font-black uppercase tracking-[0.3em] text-white/30">
-                        Status
-                      </span>
-                      <div className="grid grid-cols-2 gap-2 pt-1">
-                        {(
-                          [
-                            {
-                              val: "want_to_watch",
-                              icon: Clock,
-                              label: "watchlist",
-                            },
-                            { val: "watched", icon: Eye, label: "Watched" },
-                          ] as const
-                        ).map(({ val, icon: Icon, label }) => {
-                          const active = status === val;
-                          return (
-                            <button
-                              key={val}
-                              onClick={() => setStatus(val)}
-                              className="flex items-center justify-center gap-2 py-2.5 rounded-xl border text-[9px] font-black uppercase tracking-[0.1em] transition-all focus:outline-none"
-                              style={{
-                                borderColor: active
-                                  ? `${AMBER}44`
-                                  : "rgba(255,255,255,0.05)",
-                                backgroundColor: active
-                                  ? AMBER_DIM
-                                  : "transparent",
-                                color: active ? AMBER : "rgba(255,255,255,0.2)",
-                              }}
-                            >
-                              <Icon className="w-3.5 h-3.5" />
-                              {label}
-                            </button>
-                          );
-                        })}
-                      </div>
+                {/* ── RIGHT COLUMN: Pre-Watch Form ───────────────────── */}
+                <div className="flex-1 flex flex-col min-w-0 pr-2 sm:pr-0 gap-5">
+                  {/* Status toggle */}
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-[9px] font-black uppercase tracking-[0.3em] text-white/30">
+                      Status
+                    </span>
+                    <div className="grid grid-cols-2 gap-2 pt-1">
+                      <button
+                        type="button"
+                        className="flex items-center justify-center gap-2 py-2.5 rounded-xl border text-[9px] font-black uppercase tracking-[0.1em] transition-all focus:outline-none"
+                        style={{
+                          borderColor: `${AMBER}44`,
+                          backgroundColor: AMBER_DIM,
+                          color: AMBER,
+                        }}
+                      >
+                        <Clock className="w-3.5 h-3.5" />
+                        watchlist
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleGoToWatchedEditor}
+                        disabled={isSubmitting}
+                        className="flex items-center justify-center gap-2 py-2.5 rounded-xl border text-[9px] font-black uppercase tracking-[0.1em] transition-all focus:outline-none cursor-pointer hover:border-amber-500/40 hover:text-amber-400"
+                        style={{
+                          borderColor: "rgba(255,255,255,0.05)",
+                          backgroundColor: "transparent",
+                          color: "rgba(255,255,255,0.45)",
+                        }}
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        Watched
+                      </button>
                     </div>
-
-                    {/* Dynamic text fields + surge (watched) */}
-                    <AnimatePresence mode="wait">
-                      {status === "want_to_watch" ? (
-                        <motion.div
-                          key="expectations"
-                          initial={{ opacity: 0, y: 6 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -4 }}
-                          transition={{ duration: 0.2 }}
-                        >
-                          <CinematicTextarea
-                            id="lem-expectations"
-                            label="Expectations"
-                            placeholder="What draws you to this one?…"
-                            value={expectations}
-                            onChange={setExpectations}
-                          />
-                        </motion.div>
-                      ) : (
-                        <motion.div
-                          key="watched-fields"
-                          initial={{ opacity: 0, y: 6 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -4 }}
-                          transition={{ duration: 0.2 }}
-                          className="flex flex-col gap-5"
-                        >
-                          <CinematicTextarea
-                            id="lem-expectations-watched"
-                            label="Expectations"
-                            placeholder="What were your expectations going in?…"
-                            value={expectations}
-                            onChange={setExpectations}
-                          />
-                          <CinematicTextarea
-                            id="lem-afterthoughts"
-                            label="After Thoughts"
-                            placeholder="How did it land? Document your verdict…"
-                            value={afterThoughts}
-                            onChange={setAfterThoughts}
-                          />
-
-                          <SurgeInputSection
-                            score={surgeScore}
-                            peak={peakLibraryScore}
-                            onChange={setSurgeScore}
-                            withDivider
-                          />
-
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
                   </div>
+
+                  {/* Pre-watch Expectations */}
+                  <CinematicTextarea
+                    id="lem-expectations"
+                    label="Expectations"
+                    placeholder="What draws you to this one?…"
+                    value={expectations}
+                    onChange={setExpectations}
+                  />
+                </div>
                 </div>
               </div>
 

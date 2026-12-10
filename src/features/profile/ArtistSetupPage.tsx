@@ -12,7 +12,7 @@ import { OriginalArtist } from "../../types";
 import { useAuth, formatColorTheme } from "../../context/AuthContext";
 import { useProfileForm } from "./hooks/useProfileForm";
 import { DEFAULT_AVATAR_PLACEHOLDER } from "@/constants/placeholders";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage } from "@/lib/api";
 
 
 
@@ -215,9 +215,7 @@ export default function ArtistSetupPage() {
         };
         setSuccessArtist(seededArtist);
       } else {
-        const errorJson = await res.json().catch(() => null);
-        const errMsg = errorJson?.error || errorJson?.message || res.apiError?.message || `Failed to seed profile (${res.status})`;
-        setErrorMessage(errMsg);
+        setErrorMessage(getSafeApiErrorMessage(res, "Failed to seed profile. Please try again."));
         setIsSaved(false);
       }
     } catch (err) {

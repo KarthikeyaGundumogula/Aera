@@ -4,11 +4,12 @@ import { AnimatePresence } from "motion/react";
 import { type LedgerItem, mapBackendLedgerItem } from "@/types/ledger";
 import { LedgerItemCard } from "./components/LedgerItemCard";
 import { ArrowLeft, Plus } from "lucide-react";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, isAuthGuardBlocked, showToast } from "@/lib/api";
 import { ConfirmDeleteModal } from "../shared/modals/ConfirmDeleteModal";
 
 export function LedgerPage() {
   const [ledger, setLedger] = useState<LedgerItem[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<LedgerItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -16,16 +17,19 @@ export function LedgerPage() {
   const filter = searchParams.get("filter") || "all";
 
   useEffect(() => {
+    setLoadError(null);
     apiFetch("/library")
       .then(async (res) => {
         if (res.ok) {
           const json = await res.json();
           const items = Array.isArray(json.data) ? json.data : [];
           setLedger(items.map((it: any) => mapBackendLedgerItem(it)));
+        } else {
+          setLoadError(getSafeApiErrorMessage(res, "Failed to load your ledger."));
         }
       })
-      .catch((err) => {
-        console.error("[LedgerPage] Failed to fetch library items:", err);
+      .catch(() => {
+        setLoadError("Unable to reach server while loading your ledger.");
       });
   }, []);
 
@@ -41,13 +45,13 @@ export function LedgerPage() {
     try {
       let res = await apiFetch(`/library/${deleteTarget.id}/delete`, {
         method: "DELETE",
-      }).catch(() => null);
-      if ((!res || !res.ok) && deleteTarget.originalId && deleteTarget.originalId !== deleteTarget.id) {
+      });
+      if (!res.ok && deleteTarget.originalId && deleteTarget.originalId !== deleteTarget.id) {
         res = await apiFetch(`/library/${deleteTarget.originalId}/delete`, {
           method: "DELETE",
-        }).catch(() => null);
+        });
       }
-      if (res?.ok) {
+      if (res.ok) {
         setLedger((prev) =>
           prev.filter(
             (item) =>
@@ -55,9 +59,12 @@ export function LedgerPage() {
               (!deleteTarget.originalId || item.originalId !== deleteTarget.originalId)
           )
         );
+        showToast("Removed from Ledger", "success");
+      } else if (!isAuthGuardBlocked(res)) {
+        showToast(getSafeApiErrorMessage(res, "Failed to remove entry from Ledger"), "error");
       }
-    } catch (e) {
-      console.error("[LedgerPage] Failed to delete entry:", e);
+    } catch {
+      showToast("Network error while removing entry from Ledger", "error");
     } finally {
       setIsDeleting(false);
       setDeleteTarget(null);
@@ -154,17 +161,25 @@ export function LedgerPage() {
 
           {filteredLedger.length === 0 && (
             <div className="py-20 flex flex-col items-center justify-center text-center">
-              <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/15 mb-4">
-                No entries yet
-              </p>
-              <button
-                onClick={() =>
-                  window.dispatchEvent(new CustomEvent("openLedgerModal"))
-                }
-                className="text-[9px] font-black uppercase tracking-widest text-white/30 hover:text-white transition-colors"
-              >
-                + Add your first entry
-              </button>
+              {loadError ? (
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-red-400">
+                  {loadError}
+                </p>
+              ) : (
+                <>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/15 mb-4">
+                    No entries yet
+                  </p>
+                  <button
+                    onClick={() =>
+                      window.dispatchEvent(new CustomEvent("openLedgerModal"))
+                    }
+                    className="text-[9px] font-black uppercase tracking-widest text-white/30 hover:text-white transition-colors"
+                  >
+                    + Add your first entry
+                  </button>
+                </>
+              )}
             </div>
           )}
         </div>

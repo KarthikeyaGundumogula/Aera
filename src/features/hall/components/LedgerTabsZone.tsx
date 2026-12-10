@@ -7,7 +7,7 @@ import { FHLoader } from "../../../components/FHLoader";
 import { SectionHeader } from "../../../components/SectionHeader";
 import { LedgerSection } from "./LedgerSection";
 import { HorizontalClusterSection } from "./HorizontalClusterSection";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, showToast } from "@/lib/api";
 
 const LEDGER_WORKS: any[] = [];
 
@@ -25,10 +25,12 @@ export function LedgerTabsZone() {
         if (res.ok) {
           const json = await res.json();
           setLedgerItems(json.data ?? []);
+        } else if (res.status !== 401) {
+          showToast(getSafeApiErrorMessage(res, "Failed to load library items"), "error");
         }
       })
-      .catch((err) => {
-        console.error("[LedgerTabsZone] Failed to fetch library items:", err);
+      .catch(() => {
+        showToast("Network error while loading library items", "error");
       });
   }, []);
 

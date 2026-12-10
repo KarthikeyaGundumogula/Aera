@@ -69,6 +69,29 @@ export interface ApiErrorDetail {
   errorData?: unknown;
   timestamp: string;
   networkError?: Error;
+  authBlocked?: boolean;
+}
+
+export type ToastVariant = 'info' | 'success' | 'error';
+
+export interface AppToastDetail {
+  id: number;
+  message: string;
+  variant: ToastVariant;
+}
+
+let nextToastId = 1;
+
+/**
+ * Displays a concise toast feedback notification via GlobalToast.
+ */
+export function showToast(message: string, variant: ToastVariant = 'info'): void {
+  if (typeof window === 'undefined' || !message.trim()) return;
+  window.dispatchEvent(
+    new CustomEvent<AppToastDetail>('aera:toast', {
+      detail: { id: nextToastId++, message: message.trim(), variant },
+    })
+  );
 }
 
 export type ApiErrorListener = (error: ApiErrorDetail) => void;
@@ -105,23 +128,93 @@ const DEFAULT_OPTIONS: RequestInit = {
   },
 };
 
+const INTERNAL_LEAK_PATTERN =
+  /(<\/?[a-z!]|sqlx|postgres|pg_|database error|admins table|serialize|deserialize|serde|panic|backtrace|stack trace|traceback|typeerror:|referenceerror:|syntaxerror:|econnrefused|localhost:\d|127\.0\.0\.1|\.rs:\d|failed to deserialize|requested resource was not found|resource not found)/i;
+
 /**
- * Helper function to extract a human-readable error message from an error payload.
+ * Filters raw backend/proxy/exception messages so internal stack traces, HTML error
+ * pages, DB internals, or Rust type errors are never surfaced to users.
  */
-function extractErrorMessage(data: unknown, fallback: string): string {
-  if (!data) return fallback;
-  if (typeof data === 'string') return data.trim() || fallback;
-  if (typeof data === 'object') {
-    const obj = data as Record<string, any>;
-    if (typeof obj.message === 'string' && obj.message.trim()) return obj.message;
-    if (typeof obj.error === 'string' && obj.error.trim()) return obj.error;
-    if (typeof obj.detail === 'string' && obj.detail.trim()) return obj.detail;
-    if (typeof obj.msg === 'string' && obj.msg.trim()) return obj.msg;
-    if (Array.isArray(obj.errors) && obj.errors.length > 0) {
-      return obj.errors.map((e) => (typeof e === 'string' ? e : JSON.stringify(e))).join(', ');
+export function sanitizeServerMessage(
+  raw: unknown,
+  fallback: string,
+  status?: number
+): string {
+  if (status !== undefined && status >= 500) {
+    return fallback;
+  }
+  if (typeof raw !== 'string') return fallback;
+  const trimmed = raw.replace(/\s+/g, ' ').trim();
+  if (!trimmed || trimmed.length > 220) return fallback;
+  if (INTERNAL_LEAK_PATTERN.test(trimmed)) return fallback;
+  return trimmed;
+}
+
+function statusFallbackMessage(status?: number, defaultFallback = 'Request failed. Please try again.'): string {
+  switch (status) {
+    case 400:
+      return 'Invalid request. Please check your input and try again.';
+    case 401:
+      return 'Please sign in to continue.';
+    case 403:
+      return 'You do not have permission to perform this action.';
+    case 404:
+      return "We couldn't find what you were looking for.";
+    case 409:
+      return 'This action conflicts with existing data.';
+    case 422:
+      return 'Please check the submitted details and try again.';
+    case 429:
+      return 'Too many requests. Please wait a moment and try again.';
+    default:
+      if (status !== undefined && status >= 500) {
+        return 'Something went wrong on our end. Please try again later.';
+      }
+      return defaultFallback;
+  }
+}
+
+/**
+ * Helper function to extract a safe, human-readable error message from a JSON error payload.
+ */
+function extractErrorMessage(data: unknown, fallback: string, status?: number): string {
+  if (!data || typeof data !== 'object') return fallback;
+  const obj = data as Record<string, unknown>;
+  const candidates = [obj.message, obj.error, obj.detail, obj.msg];
+  for (const candidate of candidates) {
+    if (typeof candidate === 'string' && candidate.trim()) {
+      return sanitizeServerMessage(candidate, fallback, status);
     }
   }
+  if (Array.isArray(obj.errors) && obj.errors.length > 0) {
+    const first = obj.errors.find((e): e is string => typeof e === 'string' && e.trim().length > 0);
+    if (first) return sanitizeServerMessage(first, fallback, status);
+  }
   return fallback;
+}
+
+/**
+ * Extracts a safe user-facing error message from an ApiResponse, hiding internal
+ * details and non-JSON/5xx payloads behind a clean fallback.
+ */
+export function getSafeApiErrorMessage(
+  res: ApiResponse | null | undefined,
+  fallback = 'Something went wrong. Please try again.'
+): string {
+  if (!res) return fallback;
+  const safeDefault = statusFallbackMessage(res.status, fallback);
+  if (res.apiError?.message) {
+    return sanitizeServerMessage(res.apiError.message, safeDefault, res.status);
+  }
+  return safeDefault;
+}
+
+/**
+ * Returns true if the failed response was blocked locally because the user is signed out
+ * (in which case AuthRequiredToast already displayed the sign-in prompt).
+ */
+export function isAuthGuardBlocked(res: ApiResponse | null | undefined): boolean {
+  return Boolean(res?.apiError?.authBlocked);
 }
 
 /**
@@ -134,7 +227,10 @@ async function processApiError(
   res?: Response,
   networkErr?: Error
 ): Promise<ApiErrorDetail> {
-  let message = res ? `HTTP ${res.status} ${res.statusText || 'Error'}` : (networkErr?.message || 'Network request failed');
+  const safeFallback = res
+    ? statusFallbackMessage(res.status)
+    : 'Unable to reach the server. Please check your connection.';
+  let message = safeFallback;
   let errorData: unknown = null;
 
   if (res) {
@@ -144,11 +240,10 @@ async function processApiError(
       try {
         const json = JSON.parse(text);
         errorData = json;
-        message = extractErrorMessage(json, message);
+        message = extractErrorMessage(json, safeFallback, res.status);
       } catch {
-        if (text && text.trim()) {
-          message = text.trim();
-        }
+        // Non-JSON responses (e.g. proxy HTML pages or plain-text rejections) must not leak to UI
+        message = safeFallback;
       }
     } catch {
       // Ignore cloning/text parsing failures
@@ -167,8 +262,7 @@ async function processApiError(
     networkError: networkErr,
   };
 
-  // Structured console warning for debugging
-  console.warn(`[API Error] ${method} ${path}${res ? ` (${res.status})` : ' [Network Failure]'}:`, message, errorData ?? '');
+  console.warn(`[API Error] ${method} ${path}${res ? ` (${res.status})` : ' [Network Failure]'}: ${message}`);
 
   // Dispatch custom DOM event if running in browser
   if (typeof window !== 'undefined') {
@@ -358,6 +452,7 @@ export async function apiFetch(
       statusText: 'Unauthorized',
       message,
       timestamp: new Date().toISOString(),
+      authBlocked: true,
     };
 
     return blockedResponse;

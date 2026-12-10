@@ -22,7 +22,7 @@
  */
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from "react";
 import { OriginalArtist, TheatreItem } from "../types";
-import { apiFetch, setAuthenticatedState } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, isAuthGuardBlocked, setAuthenticatedState, showToast } from "@/lib/api";
 import { DEFAULT_AVATAR_PLACEHOLDER } from "@/constants/placeholders";
 
 /**
@@ -413,9 +413,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(async () => {
     try {
-      await apiFetch("/auth/logout", { method: "POST" });
-    } catch (e) {
-      console.warn("Backend logout error:", e);
+      const res = await apiFetch("/auth/logout", { method: "POST" });
+      if (res.ok) {
+        showToast("Signed out", "info");
+      } else {
+        showToast("Signed out locally (server session may still be active)", "error");
+      }
+    } catch {
+      showToast("Signed out locally (network unreachable)", "error");
     }
     setCurrentArtist(null);
   }, []);
@@ -467,41 +472,45 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (res.ok) {
         await refreshProfile();
+        showToast("Profile updated", "success");
         return true;
-      } else {
-        const errText = await res.text().catch(() => "");
-        console.warn("Failed to update stage on backend:", res.status, errText);
       }
-    } catch (e) {
-      console.error("Error updating stage profile:", e);
+      if (!isAuthGuardBlocked(res)) {
+        showToast(getSafeApiErrorMessage(res, "Failed to update profile"), "error");
+      }
+      return false;
+    } catch {
+      showToast("Network error while updating profile", "error");
+      return false;
     }
-
-    // Local fallback update
-    setCurrentArtist(prev => prev ? { ...prev, ...updates } : prev);
-    return false;
   }, [currentArtist, refreshProfile]);
 
   const updateWorkTitle = useCallback(async (workId: string | number, newTitle: string): Promise<boolean> => {
-    // Optimistic local update first
-    setUserWorks(prevWorks =>
-      prevWorks.map((w) => (w.id === workId ? { ...w, title: newTitle } : w))
-    );
-    // Persist to backend (only valid UUIDs)
+    let previousWorks: TheatreItem[] = [];
+    setUserWorks((prevWorks) => {
+      previousWorks = prevWorks;
+      return prevWorks.map((w) => (w.id === workId ? { ...w, title: newTitle } : w));
+    });
     const idStr = String(workId);
     const isUuid = /^[0-9a-fA-F-]{36}$/.test(idStr);
-    if (!isUuid) return true; // local-only work, optimistic update is fine
+    if (!isUuid) return true;
     try {
       const res = await apiFetch(`/works/${idStr}/update`, {
         method: "POST",
         body: JSON.stringify({ title: newTitle }),
       });
       if (res.ok) {
+        showToast("Work title updated", "success");
         return true;
       }
-      console.warn("[AuthContext] updateWorkTitle backend call failed:", res.status);
+      setUserWorks(previousWorks);
+      if (!isAuthGuardBlocked(res)) {
+        showToast(getSafeApiErrorMessage(res, "Failed to update work title"), "error");
+      }
       return false;
-    } catch (e) {
-      console.warn("[AuthContext] updateWorkTitle network error:", e);
+    } catch {
+      setUserWorks(previousWorks);
+      showToast("Network error while updating work title", "error");
       return false;
     }
   }, []);
@@ -509,19 +518,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const deleteWork = useCallback(async (workId: string | number): Promise<boolean> => {
     const idStr = String(workId);
     const isUuid = /^[0-9a-fA-F-]{36}$/.test(idStr);
-    // Optimistic removal from local state
-    setUserWorks(prevWorks => prevWorks.filter((w) => String(w.id) !== idStr));
-    if (!isUuid) return true; // local-only work removed optimistically
+    let previousWorks: TheatreItem[] = [];
+    setUserWorks((prevWorks) => {
+      previousWorks = prevWorks;
+      return prevWorks.filter((w) => String(w.id) !== idStr);
+    });
+    if (!isUuid) return true;
     try {
       const res = await apiFetch(`/works/${idStr}/delete`, { method: "DELETE" });
       if (res.ok) {
+        showToast("Work deleted", "success");
         return true;
       }
-      console.warn("[AuthContext] deleteWork backend call failed:", res.status);
-      // Revert optimistic removal on failure
+      setUserWorks(previousWorks);
+      if (!isAuthGuardBlocked(res)) {
+        showToast(getSafeApiErrorMessage(res, "Failed to delete work"), "error");
+      }
       return false;
-    } catch (e) {
-      console.warn("[AuthContext] deleteWork network error:", e);
+    } catch {
+      setUserWorks(previousWorks);
+      showToast("Network error while deleting work", "error");
       return false;
     }
   }, []);

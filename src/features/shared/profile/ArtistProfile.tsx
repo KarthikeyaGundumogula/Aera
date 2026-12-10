@@ -14,7 +14,7 @@ import { OriginalArtist } from "../../../types";
 import { CreditTag } from "../tags";
 import { ModalWrapper } from "../modals/ModalWrapper";
 import { ArtistAvatar } from "../../../components/ArtistAvatar";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, isAuthGuardBlocked, showToast } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 
 interface ArtistModalData {
@@ -69,7 +69,7 @@ export const ArtistProfile = memo(
     });
     const [isLoadingModal, setIsLoadingModal] = useState(false);
     
-    // Support inline variant (e.g. FoyerSwiper 5th slide), internal click triggers, and external triggers
+    // Support inline variant, internal click triggers, and external triggers
     const isOpen = variant === "inline" ? true : (onClose ? !!artist : localIsOpen);
     const setIsOpen = (val: boolean) => {
       if (onClose && !val) {
@@ -233,8 +233,9 @@ export const ArtistProfile = memo(
           body: JSON.stringify(rawTargetId),
         });
 
-        if (!res.ok) {
-          console.warn(`[ArtistProfile] Favorite request failed with status ${res.status}`);
+        if (res.ok) {
+          showToast(nextState ? "Added to favorites" : "Removed from favorites", "success");
+        } else {
           setIsFavorited(!nextState);
           if (modalData) {
             const reverted = { ...modalData, isFavorited: !nextState };
@@ -242,9 +243,11 @@ export const ArtistProfile = memo(
             if (rawTargetId) artistModalCache.set(rawTargetId, reverted);
             if (modalData.userName) artistModalCache.set(modalData.userName, reverted);
           }
+          if (!isAuthGuardBlocked(res)) {
+            showToast(getSafeApiErrorMessage(res, "Failed to update favorite status"), "error");
+          }
         }
-      } catch (err) {
-        console.warn("[ArtistProfile] Favorite request error:", err);
+      } catch {
         setIsFavorited(!nextState);
         if (modalData) {
           const reverted = { ...modalData, isFavorited: !nextState };
@@ -252,6 +255,7 @@ export const ArtistProfile = memo(
           if (rawTargetId) artistModalCache.set(rawTargetId, reverted);
           if (modalData.userName) artistModalCache.set(modalData.userName, reverted);
         }
+        showToast("Network error while updating favorites", "error");
       }
     };
 

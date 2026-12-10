@@ -22,7 +22,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { ArrowLeft, Sparkles } from "lucide-react";
 import { useAuth } from "../../../context/AuthContext";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage } from "@/lib/api";
 import { extractSrcId } from "../../../utils/embed";
 import type { Original } from "@/types/originals";
 
@@ -343,18 +343,9 @@ export function UploadStudioFlow({
         // Backend succeeded: DO NOT call addWork — fetchUserWorks already populated the list
         uploadSucceeded = true;
       } else {
-        const errText = await uploadRes.text().catch(() => "");
-        let friendlyMessage = "Upload failed. Please try again.";
-        try {
-          const errJson = JSON.parse(errText);
-          if (errJson.error) friendlyMessage = errJson.error;
-          else if (errJson.message) friendlyMessage = errJson.message;
-        } catch { /* non-JSON error body */ }
-        console.warn("[UploadStudioFlow] Backend upload returned:", uploadRes.status, errText);
-        setUploadError(friendlyMessage);
+        setUploadError(getSafeApiErrorMessage(uploadRes, "Upload failed. Please try again."));
       }
-    } catch (e) {
-      console.warn("[UploadStudioFlow] Backend submission error:", e);
+    } catch {
       setUploadError("Network error. Check your connection and try again.");
     }
 
@@ -367,21 +358,6 @@ export function UploadStudioFlow({
       }
       onComplete();
     } else {
-      // Local fallback for offline / dev
-      const newWork = {
-        id: `work-custom-${Date.now()}`,
-        title: formData.title,
-        category: formData.category,
-        image: formData.category === "Storyboard" ? (formData.storyboardPages[0]?.url || "") : formData.contentUrl,
-        platform: formData.platform,
-        srcId: extractSrcId(formData.platform || "youtube", formData.contentUrl),
-        credits: 0,
-        aspectRatio: formData.aspectRatio,
-        originalIds: formData.originalIds,
-        festivalId,
-        setId,
-      };
-      addWork(newWork);
       setIsSubmitting(false);
     }
   }, [

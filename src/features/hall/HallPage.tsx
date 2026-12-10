@@ -13,12 +13,11 @@ import { SEOHead } from "../../components/SEOHead";
 import { RecommendationsSection } from "./components/RecommendationsSection";
 import { DiscussionsSection } from "./components/DiscussionsSection";
 import { YoutubeReleasesSection } from "./components/YoutubeReleasesSection";
-import { FoyerSection } from "./components/FoyerSection";
 import { TopOriginalsSection } from "./components/TopOriginalsSection";
 import { FestivalsSection } from "./components/FestivalsSection";
 import { SectionHeader } from "../../components/SectionHeader";
 import { EmptyState } from "../../components/EmptyState";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, showToast } from "@/lib/api";
 import type { Festival, DiscussionItem } from "@/types";
 
 export default function HallPage() {
@@ -35,10 +34,12 @@ export default function HallPage() {
         if (res.ok) {
           const json = await res.json();
           setMemberFestivals(json.data ?? []);
+        } else {
+          showToast(getSafeApiErrorMessage(res, "Failed to load festivals"), "error");
         }
       })
-      .catch((err) => {
-        console.warn("[HallPage] Failed to fetch festivals:", err);
+      .catch(() => {
+        showToast("Unable to load festivals. Check your connection.", "error");
       });
   }, []);
 
@@ -51,10 +52,12 @@ export default function HallPage() {
         if (res.ok) {
           const json = await res.json();
           setMemberDiscussions(json.data ?? []);
+        } else {
+          showToast(getSafeApiErrorMessage(res, "Failed to load discussions"), "error");
         }
       })
-      .catch((err) => {
-        console.warn("[HallPage] Failed to fetch discussions:", err);
+      .catch(() => {
+        showToast("Unable to load discussions. Check your connection.", "error");
       });
   }, []);
 
@@ -65,17 +68,6 @@ export default function HallPage() {
       <DesktopHeader />
 
       <main className="pt-20 md:pt-24">
-        {/* ══════════════════════════════════════════════════════
-            HERO — Walls of Artists
-        ══════════════════════════════════════════════════════ */}
-        <motion.section
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-        >
-          <FoyerSection />
-        </motion.section>
-
         {/* ══════════════════════════════════════════════════════
             NEW SCENE — TALK OF THE WEEK ORIGINALS
         ══════════════════════════════════════════════════════ */}

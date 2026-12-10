@@ -29,7 +29,7 @@ import { CreateFestivalModal } from "./components/CreateFestivalModal";
 import { CreateDiscussionWidget, SetWorkItem } from "./components/CreateDiscussionWidget";
 import { NotFoundOverlay } from "../../components/NotFoundOverlay";
 import { ConfirmDeleteModal } from "../shared/modals/ConfirmDeleteModal";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, isAuthGuardBlocked } from "@/lib/api";
 import { Set as SetType, Festival } from "../../types/sets";
 import { TheatreItem, DiscussionItem } from "../../types";
 
@@ -74,15 +74,23 @@ export function SetDetailPage() {
   const handleConfirmDeleteDiscussion = async () => {
     if (!discussionToDelete) return;
     const discId = discussionToDelete.id;
+    const prevDiscussions = discussions;
     setIsDeletingDiscussion(true);
     try {
       setDiscussions((prev) => prev.filter((d) => d.id !== discId));
       if (isUuid(discId)) {
-        await apiFetch(`/sets/delete/discussion_post/${discId}`, { method: "DELETE" });
+        const res = await apiFetch(`/sets/delete/discussion_post/${discId}`, { method: "DELETE" });
+        if (!res.ok) {
+          setDiscussions(prevDiscussions);
+          if (!isAuthGuardBlocked(res)) {
+            triggerToast(getSafeApiErrorMessage(res, "Failed to delete discussion."));
+          }
+          return;
+        }
       }
-      triggerToast("Discussion deleted.");
-    } catch (err) {
-      console.error("[SetDetailPage] Error deleting discussion:", err);
+      triggerToast("Discussion deleted.", "success");
+    } catch {
+      setDiscussions(prevDiscussions);
       triggerToast("Failed to delete discussion.");
     } finally {
       setIsDeletingDiscussion(false);
@@ -178,10 +186,18 @@ export function SetDetailPage() {
             }));
             setFetchedFestivals(mappedFestivals);
           }
+        } else if (isMounted) {
+          triggerToast(getSafeApiErrorMessage(festRes, "Failed to load set festivals"));
+        }
+
+        if (!setRes.ok && isMounted) {
+          triggerToast(getSafeApiErrorMessage(setRes, "Failed to load set details"));
         }
       })
-      .catch((err) => {
-        console.error("[SetDetailPage] Failed to fetch set details:", err);
+      .catch(() => {
+        if (isMounted) {
+          triggerToast("Network error while loading set details");
+        }
       })
       .finally(() => {
         if (isMounted) setLoading(false);
@@ -318,13 +334,10 @@ export function SetDetailPage() {
         if (res.ok) {
           setIsJoined(true);
           triggerToast("Successfully joined set!", "success");
-        } else {
-          const json = await res.json().catch(() => ({}));
-          const errMsg = json.error || json.message || "Failed to join set. Please try again.";
-          triggerToast(errMsg);
+        } else if (!isAuthGuardBlocked(res)) {
+          triggerToast(getSafeApiErrorMessage(res, "Failed to join set. Please try again."));
         }
-      } catch (err) {
-        console.error("[SetDetailPage] Error joining set:", err);
+      } catch {
         triggerToast("Failed to join set. Please try again.");
       }
     } else {
@@ -340,13 +353,10 @@ export function SetDetailPage() {
         if (res.ok) {
           setIsJoined(false);
           triggerToast("Left set.", "success");
-        } else {
-          const json = await res.json().catch(() => ({}));
-          const errMsg = json.error || json.message || "Failed to leave set. Please try again.";
-          triggerToast(errMsg);
+        } else if (!isAuthGuardBlocked(res)) {
+          triggerToast(getSafeApiErrorMessage(res, "Failed to leave set. Please try again."));
         }
-      } catch (err) {
-        console.error("[SetDetailPage] Error leaving set:", err);
+      } catch {
         triggerToast("Failed to leave set. Please try again.");
       }
     }
@@ -425,15 +435,14 @@ export function SetDetailPage() {
               }
             }
           }
-        );
-      } else {
-        const errJson = await res.json().catch(() => ({}));
-        const msg = errJson.error || errJson.message || "Failed to create festival";
-        triggerToast(msg);
+        ).catch(() => {
+          triggerToast("Festival created, but failed to refresh list.");
+        });
+      } else if (!isAuthGuardBlocked(res)) {
+        triggerToast(getSafeApiErrorMessage(res, "Failed to create festival"));
       }
-    } catch (err) {
-      console.error("[SetDetailPage] Failed to create festival:", err);
-      triggerToast("Failed to create festival");
+    } catch {
+      triggerToast("Network error while creating festival");
     }
   };
 
