@@ -82,6 +82,10 @@ export const WorkPage = lazy(() =>
   import("@/features/works").then((m) => ({ default: m.WorkPage })),
 );
 
+export const WorkLobbyPage = lazy(
+  () => import("@/features/works/WorkLobbyPage"),
+);
+
 export const OriginalWorksPage = lazy(() =>
   import("@/features/works/OriginalWorksPage")
 );

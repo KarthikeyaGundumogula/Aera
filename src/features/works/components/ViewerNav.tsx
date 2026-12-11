@@ -6,6 +6,7 @@ import { WorkDetail, LinkedOriginal } from "../../../types";
 import { LinkedOriginalsOverlay } from "../../shared/modals/LinkedOriginalsOverlay";
 import { CinematicToast } from "../../shared/modals/CinematicToast";
 import { ShareAction } from "../../../components/actions/ShareAction";
+import { LobbyIcon } from "../../../components/icons/LobbyIcon";
 import { apiFetch } from "@/lib/api";
 
 interface ViewerNavProps {
@@ -23,6 +24,7 @@ const linkedOriginalsCache = new Map<string, LinkedOriginal[]>();
 export function ViewerNav({ work }: ViewerNavProps) {
   const navigate = useNavigate();
   const [showOriginalsOverlay, setShowOriginalsOverlay] = useState(false);
+  const [isLobbyHovered, setIsLobbyHovered] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [activeOriginals, setActiveOriginals] = useState<LinkedOriginal[]>([]);
   const [isLoadingOriginals, setIsLoadingOriginals] = useState(false);
@@ -83,6 +85,21 @@ export function ViewerNav({ work }: ViewerNavProps) {
           transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1], delay: 0.05 }}
           className="pointer-events-auto flex items-center gap-1.5"
         >
+          <button
+            onClick={() =>
+              navigate(`/works/${work.id}/lobby`, {
+                state: { workTitle: work.title },
+              })
+            }
+            onMouseEnter={() => setIsLobbyHovered(true)}
+            onMouseLeave={() => setIsLobbyHovered(false)}
+            aria-label="Lobby"
+            className="flex items-center gap-1.5 min-h-[44px] h-9 sm:h-8 px-3 rounded-xl bg-black/55 backdrop-blur-md border border-white/8 text-white/55 hover:text-amber-300 hover:border-amber-500/35 transition-all duration-200 active:scale-[0.95] touch-target-44 cursor-pointer"
+            style={{ touchAction: "manipulation" }}
+          >
+            <LobbyIcon size={14} isHovered={isLobbyHovered} />
+            <span className="text-[8.5px] font-black uppercase tracking-[0.22em] hidden sm:inline">Lobby</span>
+          </button>
           <button
             onClick={handleOpenOriginals}
             aria-label="Originals"

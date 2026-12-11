@@ -44,6 +44,7 @@ import {
   SavedPage,
   // Works
   WorkPage,
+  WorkLobbyPage,
   TaggedWorksPage,
   SavedWorksPage,
   UploadPage,
@@ -171,6 +172,7 @@ function AppRoutes() {
             {/* ── Studio & Works ──────────────────────────── */}
             <Route path="/studio" element={<StudioPage />} />
             <Route path="/works/new" element={<UploadPage />} />
+            <Route path="/works/:id/lobby" element={<WorkLobbyPage />} />
             <Route path="/works/:id" element={<WorkPage />} />
             <Route path="/saved-works/:originalId" element={<SavedWorksPage />} />
             <Route path="/tagged-works/:originalId" element={<TaggedWorksPage />} />

@@ -355,11 +355,12 @@ export function LedgerEntryModal({ isOpen, onClose }: LedgerEntryModalProps) {
         const listJson = await listRes.json().catch(() => ({}));
         const items: any[] = Array.isArray(listJson?.data) ? listJson.data : [];
         const existing = items.find(
-          (it) => String(it.originalId || it.original_id) === String(selectedOriginal.id),
+          (it) => String(it.id || it.originalId || it.original_id) === String(selectedOriginal.id),
         );
-        if (existing?.id) {
+        const existingEntryId = existing?.libraryEntryId || existing?.library_entry_id;
+        if (existingEntryId) {
           onClose();
-          navigate(`/ledger/${existing.id}?edit=true&status=watched`);
+          navigate(`/ledger/${existingEntryId}?edit=true&status=watched`);
           return;
         }
       }

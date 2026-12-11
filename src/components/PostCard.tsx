@@ -81,16 +81,22 @@ const CardLayout: React.FC<CardLayoutProps> = ({
 }) => {
   const [activeReaction, setActiveReaction] = useState<ReactionId | null>(initialReaction ?? null);
   const [reactionsCount, setReactionsCount] = useState<number>(totalReactions ?? 0);
-  const [internalSaved, setInternalSaved] = useState(false);
+  const [internalSaved, setInternalSaved] = useState<boolean>(externalSaved ?? false);
   const navigate = useNavigate();
   const { currentArtist } = useAuth();
 
-  const saved = externalSaved !== undefined ? externalSaved : internalSaved;
+  const saved = onToggleSave && externalSaved !== undefined ? externalSaved : internalSaved;
 
   useEffect(() => {
     setActiveReaction(initialReaction ?? null);
     setReactionsCount(totalReactions ?? 0);
   }, [postId, initialReaction, totalReactions]);
+
+  useEffect(() => {
+    if (externalSaved !== undefined) {
+      setInternalSaved(externalSaved);
+    }
+  }, [postId, externalSaved]);
 
   const handleReact = async (reactionId: ReactionId | null) => {
     if (!currentArtist) {
@@ -729,7 +735,9 @@ export const PostCard = memo<PostCardProps>(
     const artistName = artistOverride?.name || post.artistName || "Artist";
     const artistImage = artistOverride?.image || post.artistImage || "";
     const artistId = artistOverride?.id || post.artistId || "";
-    const artistHandle = artistOverride?.handle;
+    const artistHandle = artistOverride?.handle || post.artistHandle;
+    const artistSpirit = post.artistSpirit ?? post.framedRecommendation?.authorSpirit;
+    const artistFavoritesCount = post.artistFavoritesCount;
 
     const effectiveWork =
       resolvedWork ||
@@ -825,7 +833,8 @@ export const PostCard = memo<PostCardProps>(
             postId={post.id}
             artistId={artistId}
             artistHandle={artistHandle}
-            artistSpirit={post.framedRecommendation?.authorSpirit}
+            artistSpirit={artistSpirit}
+            artistFavoritesCount={artistFavoritesCount}
             artistOverride={artistOverride}
             themeGradient={themeGradient}
             totalReactions={postTotalReactions}
@@ -850,7 +859,8 @@ export const PostCard = memo<PostCardProps>(
               postId={post.id}
               artistId={artistId}
               artistHandle={artistHandle}
-              artistSpirit={post.framedRecommendation?.authorSpirit}
+              artistSpirit={artistSpirit}
+              artistFavoritesCount={artistFavoritesCount}
               artistOverride={artistOverride}
               resolvedWork={effectiveWork}
               resolvedOriginal={resolvedOriginal}
@@ -878,7 +888,8 @@ export const PostCard = memo<PostCardProps>(
             postId={post.id}
             artistId={artistId}
             artistHandle={artistHandle}
-            artistSpirit={post.framedRecommendation?.authorSpirit}
+            artistSpirit={artistSpirit}
+            artistFavoritesCount={artistFavoritesCount}
             artistOverride={artistOverride}
             themeGradient={themeGradient}
             totalReactions={postTotalReactions}

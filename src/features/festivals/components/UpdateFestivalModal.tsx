@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { motion } from "motion/react";
-import { X, Save } from "lucide-react";
+import { X, Save, Loader2 } from "lucide-react";
 import { Festival } from "../../../types";
 import { ModalWrapper } from "../../shared/modals/ModalWrapper";
 
@@ -14,7 +14,7 @@ interface UpdateFestivalModalProps {
     rules: string[];
     startDate: string;
     endDate: string;
-  }) => void;
+  }) => Promise<boolean>;
 }
 
 export function UpdateFestivalModal({
@@ -30,10 +30,14 @@ export function UpdateFestivalModal({
     startDate: festival.startDate ? festival.startDate.split("T")[0] : "",
     endDate: festival.endDate ? festival.endDate.split("T")[0] : "",
   });
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onSave({
+    if (isSubmitting) return;
+
+    setIsSubmitting(true);
+    const ok = await onSave({
       title: formData.title,
       description: formData.description,
       rules: formData.rulesText.split("\n").filter((r) => r.trim().length > 0),
@@ -44,7 +48,11 @@ export function UpdateFestivalModal({
         ? new Date(formData.endDate).toISOString()
         : festival.endDate,
     });
-    onClose();
+    setIsSubmitting(false);
+
+    if (ok) {
+      onClose();
+    }
   };
 
   return (
@@ -151,16 +159,18 @@ export function UpdateFestivalModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-6 py-3 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] text-white/40 hover:text-white bg-white/5 hover:bg-white/10 transition-colors"
+              disabled={isSubmitting}
+              className="px-6 py-3 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] text-white/40 hover:text-white bg-white/5 hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-6 py-3 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] text-black bg-white hover:bg-white/90 shadow-[0_10px_30px_rgba(255,255,255,0.15)] transition-all flex items-center gap-2"
+              disabled={isSubmitting}
+              className="px-6 py-3 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] text-black bg-white hover:bg-white/90 shadow-[0_10px_30px_rgba(255,255,255,0.15)] transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Save size={14} />
-              Save Changes
+              {isSubmitting ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+              {isSubmitting ? "Saving..." : "Save Changes"}
             </button>
           </div>
         </form>

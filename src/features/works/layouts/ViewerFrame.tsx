@@ -15,8 +15,6 @@ import { CinematicToast } from "../../shared/modals/CinematicToast";
 import { apiFetch, getSafeApiErrorMessage, isAuthGuardBlocked } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useLocation } from "react-router-dom";
-import { DesktopHeader } from "../../navigation/DesktopHeader";
-import { MobileTopHeader } from "../../navigation/MobileTopHeader";
 
 import { formatStat } from "@/utils/number";
 
@@ -372,15 +370,9 @@ export function ViewerFrame({
   const maxW = mediaMaxWidth ?? "min(900px,calc(100vw-2rem))";
 
   return (
-    <div className="min-h-screen bg-[#070706] text-white overflow-x-hidden pt-16 md:pt-20">
-      {/* Mobile Header */}
-      <MobileTopHeader />
-
-      {/* Sticky Header (Desktop) */}
-      <DesktopHeader />
-
+    <div className="min-h-screen bg-[#070706] text-white overflow-x-hidden">
       {/* ── Two-column grid: media left, artist context right ─────────────── */}
-      <main className="relative z-10 flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_380px] min-h-[calc(100vh-5rem)]">
+      <main className="relative z-10 flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_380px] min-h-screen">
 
         {/* Left column ─────────────────────────────────────────────────────── */}
         <div className="flex flex-col relative">

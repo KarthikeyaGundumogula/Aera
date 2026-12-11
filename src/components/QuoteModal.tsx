@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
 import { X, Send, Star, BookPlus, LogIn } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -116,7 +117,9 @@ export function QuoteModal({ isOpen, onClose, item, renderTop, onQuoteSubmit }: 
     }
   };
 
-  return (
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <AnimatePresence>
       {isOpen && (
         <>
@@ -157,6 +160,9 @@ export function QuoteModal({ isOpen, onClose, item, renderTop, onQuoteSubmit }: 
             aria-modal="true"
             aria-label="Quote Work"
             className="fixed inset-0 z-[210] flex items-center justify-center px-4 md:px-0"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) onClose();
+            }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -166,7 +172,7 @@ export function QuoteModal({ isOpen, onClose, item, renderTop, onQuoteSubmit }: 
             <button
               onClick={onClose}
               aria-label="Close"
-              className="absolute top-6 right-6 sm:top-8 sm:right-8 z-50 min-w-[44px] min-h-[44px] flex items-center justify-center p-2 rounded-xl bg-black/20 backdrop-blur-md border border-white/10 text-white/60 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-none touch-target-44 cursor-pointer"
+              className="absolute top-6 right-6 sm:top-8 sm:right-8 z-50 min-w-[44px] min-h-[44px] flex items-center justify-center p-2 rounded-xl bg-black/20 backdrop-blur-md border border-white/10 text-white/60 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-none cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -366,6 +372,7 @@ export function QuoteModal({ isOpen, onClose, item, renderTop, onQuoteSubmit }: 
           </motion.div>
         </>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }

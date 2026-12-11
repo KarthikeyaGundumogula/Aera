@@ -120,14 +120,15 @@ export function ContextualTheatrePage({ type }: ContextualTheatrePageProps) {
         })
         .catch(() => undefined);
 
-      apiFetch(`/festivals/${id}/theatre_works`)
+      apiFetch(`/festivals/${id}/theatre_works?limit=30`)
         .then(async (res) => {
           if (res.ok) {
             const json = await res.json();
-            const items = json.data ?? [];
+            const items = json.data?.items ?? [];
             if (Array.isArray(items) && isMounted) {
               const mappedWorks: TheatreItem[] = items.map(mapBackendWorkToTheatreItem);
               setVisibleWorks(mappedWorks);
+              setHasMore(Boolean(json.data?.meta?.nextCursor));
             }
           } else if (isMounted) {
             showToast(getSafeApiErrorMessage(res, "Failed to load festival works"), "error");
@@ -147,7 +148,7 @@ export function ContextualTheatrePage({ type }: ContextualTheatrePageProps) {
   }, [id, type]);
 
   const backUrl = type === "original" ? `/originals/${id}` : type === "set" ? `/sets/${id}` : `/festivals/${id}`;
-  const title = type === "original" ? "Originals Theatre" : type === "set" ? "Sets Theatre" : "Festival Archive";
+  const title = type === "original" ? "Originals Theatre" : type === "set" ? "Sets Theatre" : "Festival Theatre";
 
   return (
     <UnifiedTheatre 

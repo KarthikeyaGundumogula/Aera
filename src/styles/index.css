@@ -25,7 +25,7 @@
 }
 
 /* Touch target expansion for mobile interactive elements (Apple HIG / Material minimum 44x44px) */
-.touch-target-44 {
+.touch-target-44:not(.absolute):not(.fixed) {
   position: relative;
 }
 .touch-target-44::before {

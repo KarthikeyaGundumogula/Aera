@@ -204,7 +204,7 @@ export const UnifiedTheatre: React.FC<UnifiedTheatreProps> = ({
       )}
 
       {/* THEATRE CANVAS */}
-      <main className={isFull && showHeader && !disablePadding ? "pt-24 pb-20" : ""}>
+      <main className={isFull && showHeader && !disablePadding ? "pb-20" : ""}>
         {isMobile ? (
           <FeedContext.Provider value={mobileFlatItems.length > 0 ? mobileFlatItems : safeWorks}>
             <div className="flex flex-col gap-0 w-full">

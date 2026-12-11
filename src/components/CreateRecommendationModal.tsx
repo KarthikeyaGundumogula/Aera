@@ -21,6 +21,7 @@ const AMBER_GLOW = "rgba(217,119,6,0.30)";
 interface CreateRecommendationModalProps {
   isOpen: boolean;
   onClose: () => void;
+  initialOriginal?: Original | null;
 }
 
 import type { Original } from "@/types/originals";
@@ -30,6 +31,7 @@ import type { Original } from "@/types/originals";
 export function CreateRecommendationModal({
   isOpen,
   onClose,
+  initialOriginal = null,
 }: CreateRecommendationModalProps) {
   const { currentArtist } = useAuth();
   const userPeak = currentArtist?.currentPeakRecommendations || currentArtist?.currentPeakLibrary;
@@ -49,7 +51,7 @@ export function CreateRecommendationModal({
   // Reset on open
   useEffect(() => {
     if (isOpen) {
-      setSelectedOriginal(null);
+      setSelectedOriginal(initialOriginal ?? null);
       setIsSearchOpen(false);
       setNotes("");
       setScore(0);
@@ -57,7 +59,7 @@ export function CreateRecommendationModal({
       setIsSubmitting(false);
       setErrorMsg(null);
     }
-  }, [isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isOpen, initialOriginal]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // iOS scroll lock
   useEffect(() => {

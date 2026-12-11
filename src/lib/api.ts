@@ -129,7 +129,7 @@ const DEFAULT_OPTIONS: RequestInit = {
 };
 
 const INTERNAL_LEAK_PATTERN =
-  /(<\/?[a-z!]|sqlx|postgres|pg_|database error|admins table|serialize|deserialize|serde|panic|backtrace|stack trace|traceback|typeerror:|referenceerror:|syntaxerror:|econnrefused|localhost:\d|127\.0\.0\.1|\.rs:\d|failed to deserialize|requested resource was not found|resource not found)/i;
+  /(<\/?[a-z!]|sqlx|postgres|pg_|database error|admins table|serialize|deserialize|serde|panic|backtrace|stack trace|traceback|typeerror:|referenceerror:|syntaxerror:|econnrefused|localhost:\d|127\.0\.0\.1|\.rs:\d|failed to deserialize|requested resource was not found|resource not found|record with this identifier or unique property already exists)/i;
 
 /**
  * Filters raw backend/proxy/exception messages so internal stack traces, HTML error
@@ -161,7 +161,7 @@ function statusFallbackMessage(status?: number, defaultFallback = 'Request faile
     case 404:
       return "We couldn't find what you were looking for.";
     case 409:
-      return 'This action conflicts with existing data.';
+      return 'Already exists';
     case 422:
       return 'Please check the submitted details and try again.';
     case 429:

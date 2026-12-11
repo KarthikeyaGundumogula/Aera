@@ -692,7 +692,7 @@ import { apiFetch, getSafeApiErrorMessage, isAuthGuardBlocked, showToast } from 
 export function LedgerViewer() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [copied, setCopied] = useState(false);
   const [remoteEntry, setRemoteEntry] = useState<LedgerItem | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -1039,6 +1039,9 @@ export function LedgerViewer() {
             prev
               ? {
                   ...prev,
+                  status: entryStatus,
+                  preThoughts: preThoughts || "",
+                  afterThoughts: entryStatus === "watched" ? afterThoughts || "" : "",
                   surgeScore:
                     freshItem.surgeScore ?? freshItem.surge_score ?? surgeScore,
                   peakSnapshot:
@@ -1053,6 +1056,10 @@ export function LedgerViewer() {
               : prev,
           );
         }
+      }
+
+      if (searchParams.has("edit") || searchParams.has("status")) {
+        setSearchParams({}, { replace: true });
       }
 
       showToast("Thoughts saved", "success");
@@ -1120,7 +1127,7 @@ export function LedgerViewer() {
         body: JSON.stringify({
           original_id: entry.originalId,
           visibility: true,
-          pre_thought: `Added from ${authorProfile.name}'s breakdown.`,
+          pre_thought: `Added from ${authorProfile.name}'s thoughts.`,
           status: "WANT_TO_WATCH",
           entry_type: "MOVIE",
           surge_score: 0,
@@ -1455,30 +1462,32 @@ export function LedgerViewer() {
             </div>
           )}
 
-          {/* Ledger action */}
-          <div className="pt-6">
-            <button
-              onClick={handleAddToLedger}
-              disabled={addedToLedger}
-              className={`w-full flex items-center justify-center gap-2 py-3 rounded-2xl border transition-all text-[9px] font-black uppercase tracking-[0.2em] cursor-pointer ${
-                addedToLedger
-                  ? "bg-amber-500/20 border-amber-500/30 text-amber-300 shadow-md shadow-amber-500/10 cursor-default"
-                  : "bg-white/[0.04] border-white/10 text-white/70 hover:bg-white/[0.08] hover:border-white/20 hover:text-white"
-              }`}
-            >
-              {addedToLedger ? (
-                <>
-                  <Check className="w-3.5 h-3.5 text-amber-400" />
-                  Added to Plan to Watch
-                </>
-              ) : (
-                <>
-                  <BookPlus className="w-3.5 h-3.5 text-amber-400" />
-                  Add to Ledger
-                </>
-              )}
-            </button>
-          </div>
+          {/* Ledger action (only for non-owners viewing another artist's entry) */}
+          {!isOwner && (
+            <div className="pt-6">
+              <button
+                onClick={handleAddToLedger}
+                disabled={addedToLedger}
+                className={`w-full flex items-center justify-center gap-2 py-3 rounded-2xl border transition-all text-[9px] font-black uppercase tracking-[0.2em] cursor-pointer ${
+                  addedToLedger
+                    ? "bg-amber-500/20 border-amber-500/30 text-amber-300 shadow-md shadow-amber-500/10 cursor-default"
+                    : "bg-white/[0.04] border-white/10 text-white/70 hover:bg-white/[0.08] hover:border-white/20 hover:text-white"
+                }`}
+              >
+                {addedToLedger ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-amber-400" />
+                    Added to Plan to Watch
+                  </>
+                ) : (
+                  <>
+                    <BookPlus className="w-3.5 h-3.5 text-amber-400" />
+                    Add to Ledger
+                  </>
+                )}
+              </button>
+            </div>
+          )}
         </motion.aside>
       </div>
 
@@ -1675,30 +1684,32 @@ export function LedgerViewer() {
           <IdentityCardsSections entry={entry} />
         </motion.div>
 
-        {/* ── Ledger action ─────────────────────────────────────────── */}
-        <div className="px-5 mb-16 md:mb-0">
-          <button
-            onClick={handleAddToLedger}
-            disabled={addedToLedger}
-            className={`w-full flex items-center justify-center gap-2 py-3 rounded-2xl border transition-all text-[9px] font-black uppercase tracking-[0.2em] cursor-pointer ${
-              addedToLedger
-                ? "bg-amber-500/20 border-amber-500/30 text-amber-300 shadow-md shadow-amber-500/10 cursor-default"
-                : "bg-white/[0.04] border-white/10 text-white/70 hover:bg-white/[0.08] hover:border-white/20 hover:text-white"
-            }`}
-          >
-            {addedToLedger ? (
-              <>
-                <Check className="w-3.5 h-3.5 text-amber-400" />
-                Added to Plan to Watch
-              </>
-            ) : (
-              <>
-                <BookPlus className="w-3.5 h-3.5 text-amber-400" />
-                Add to Ledger
-              </>
-            )}
-          </button>
-        </div>
+        {/* ── Ledger action (only for non-owners) ───────────────────── */}
+        {!isOwner && (
+          <div className="px-5 mb-16 md:mb-0">
+            <button
+              onClick={handleAddToLedger}
+              disabled={addedToLedger}
+              className={`w-full flex items-center justify-center gap-2 py-3 rounded-2xl border transition-all text-[9px] font-black uppercase tracking-[0.2em] cursor-pointer ${
+                addedToLedger
+                  ? "bg-amber-500/20 border-amber-500/30 text-amber-300 shadow-md shadow-amber-500/10 cursor-default"
+                  : "bg-white/[0.04] border-white/10 text-white/70 hover:bg-white/[0.08] hover:border-white/20 hover:text-white"
+              }`}
+            >
+              {addedToLedger ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-amber-400" />
+                  Added to Plan to Watch
+                </>
+              ) : (
+                <>
+                  <BookPlus className="w-3.5 h-3.5 text-amber-400" />
+                  Add to Ledger
+                </>
+              )}
+            </button>
+          </div>
+        )}
       </div>
 
       <ConfirmDeleteModal

@@ -7,6 +7,7 @@ import { SurgeScoreDisplay } from "../../../components/surge/SurgeScoreDisplay";
 import { OriginalPosterLink } from "../../../components/OriginalPosterLink";
 import { formatReleaseDate } from "@/utils/time";
 import { apiFetch, getSafeApiErrorMessage, isAuthGuardBlocked, showToast } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
 
 interface LibraryItemSheetProps {
   originalId: string;
@@ -18,11 +19,15 @@ interface LibraryItemSheetProps {
 
 export function LibraryItemSheet({ originalId, profileId, libraryEntryId, originalData, onClose }: LibraryItemSheetProps) {
   const navigate = useNavigate();
+  const { currentArtist } = useAuth();
+  const isOwnProfile = Boolean(currentArtist && String(currentArtist.id) === String(profileId));
+  const hasLedgerEntry = Boolean(libraryEntryId);
+
   const [original, setOriginal] = useState<any>(originalData || null);
   const [originalLoadError, setOriginalLoadError] = useState<string | null>(null);
   const [sheetDetail, setSheetDetail] = useState<any>(null);
 
-  const [entryStatus, setEntryStatus] = useState<"watched" | "want_to_watch">("watched");
+  const [entryStatus, setEntryStatus] = useState<"watched" | "want_to_watch">("want_to_watch");
   const [surgeScore, setSurgeScore] = useState<number>(0);
   const [peakMagnitude, setPeakMagnitude] = useState<number>(1000);
   const [currentPeakScore, setCurrentPeakScore] = useState<number>(1000);
@@ -206,91 +211,131 @@ export function LibraryItemSheet({ originalId, profileId, libraryEntryId, origin
               </div>
             </div>
 
-            {/* Status Switcher Bar */}
-            <div className="flex items-center justify-between gap-3 p-1.5 rounded-2xl bg-white/[0.03] border border-white/[0.07]">
-              <div className="flex items-center gap-1 flex-1">
-                <button
-                  onClick={() => handleStatusChange("watched")}
-                  className={`flex-1 py-2 px-3 rounded-xl text-[9px] font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                    entryStatus === "watched"
-                      ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shadow-sm"
-                      : "text-white/40 hover:text-white/70"
-                  }`}
-                >
-                  <Eye className="w-3 h-3" />
-                  Watched
-                </button>
-                <button
-                  onClick={() => handleStatusChange("want_to_watch")}
-                  disabled={entryStatus === "watched"}
-                  className={`flex-1 py-2 px-3 rounded-xl text-[9px] font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 ${
-                    entryStatus === "want_to_watch"
-                      ? "bg-amber-500/20 text-amber-300 border border-amber-500/30 shadow-sm cursor-pointer"
-                      : entryStatus === "watched"
-                      ? "text-white/20 opacity-40 cursor-not-allowed"
-                      : "text-white/40 hover:text-white/70 cursor-pointer"
-                  }`}
-                  title={entryStatus === "watched" ? "Watched entries cannot be reverted to watchlist" : undefined}
-                >
-                  <Clock className="w-3 h-3" />
-                  Plan to Watch
-                </button>
-              </div>
-            </div>
-
-            {/* Display Area */}
-            <div className="space-y-5">
-              {entryStatus === "watched" ? (
-                /* WATCHED DISPLAY */
-                <div className="space-y-5">
-                  <div className="pt-1">
-                    <SurgeScoreDisplay
-                      surgeScore={surgeScore}
-                      peakSnapshot={peakMagnitude}
-                      currentPeakScore={currentPeakScore}
-                      size="sm"
-                    />
-                  </div>
-
-                  {/* Editorial Quote Block */}
+            {/* Status Switcher Bar (only when a Ledger entry exists) */}
+            {hasLedgerEntry && (
+              <div className="flex items-center justify-between gap-3 p-1.5 rounded-2xl bg-white/[0.03] border border-white/[0.07]">
+                <div className="flex items-center gap-1 flex-1">
                   <button
-                    onClick={() => handleOpenFullViewer(!hasBreakdown)}
-                    className="text-left w-full group cursor-pointer space-y-2 pt-1"
+                    onClick={() => isOwnProfile && handleStatusChange("watched")}
+                    disabled={!isOwnProfile}
+                    className={`flex-1 py-2 px-3 rounded-xl text-[9px] font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 ${
+                      entryStatus === "watched"
+                        ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shadow-sm"
+                        : isOwnProfile
+                        ? "text-white/40 hover:text-white/70 cursor-pointer"
+                        : "text-white/30 cursor-default"
+                    }`}
                   >
-                    <p className="font-serif italic text-sm md:text-base text-white/85 leading-relaxed pl-3.5 border-l-2 border-[#D97706]/60 line-clamp-3 group-hover:text-white transition-colors">
-                      "{afterThoughts || preThoughts || original?.description || "No thought notes recorded yet for this entry."}"
-                    </p>
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-[#D97706] group-hover:text-amber-400 pl-3.5 transition-colors flex items-center gap-1">
-                      {hasBreakdown ? (
-                        <>
-                          Read Full Thoughts <ArrowRight className="w-3 h-3" />
-                        </>
-                      ) : (
-                        <>
-                          Add Thoughts <ArrowRight className="w-3 h-3" />
-                        </>
-                      )}
-                    </p>
+                    <Eye className="w-3 h-3" />
+                    Watched
+                  </button>
+                  <button
+                    onClick={() => isOwnProfile && handleStatusChange("want_to_watch")}
+                    disabled={!isOwnProfile || entryStatus === "watched"}
+                    className={`flex-1 py-2 px-3 rounded-xl text-[9px] font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 ${
+                      entryStatus === "want_to_watch"
+                        ? "bg-amber-500/20 text-amber-300 border border-amber-500/30 shadow-sm"
+                        : !isOwnProfile || entryStatus === "watched"
+                        ? "text-white/20 opacity-40 cursor-not-allowed"
+                        : "text-white/40 hover:text-white/70 cursor-pointer"
+                    }`}
+                    title={
+                      isOwnProfile && entryStatus === "watched"
+                        ? "Watched entries cannot be reverted to watchlist"
+                        : undefined
+                    }
+                  >
+                    <Clock className="w-3 h-3" />
+                    Plan to Watch
                   </button>
                 </div>
-              ) : (
-                /* PLAN TO WATCH DISPLAY */
-                <div className="p-4 rounded-2xl bg-amber-500/[0.04] border border-amber-500/20 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Clock className="w-4 h-4 text-amber-400" />
-                      <span className="text-[10px] font-black uppercase tracking-[0.2em] text-amber-300">
-                        In Watchlist (Plan to Watch)
-                      </span>
-                    </div>
-                  </div>
+              </div>
+            )}
 
-                  <p className="text-xs text-white/70 italic leading-relaxed pl-3 border-l-2 border-amber-500/40">
-                    "{preThoughts || original?.description || "Added to watchlist. Mark as watched to record your Surge score and write your thoughts."}"
-                  </p>
+            {/* Display Area */}
+            {hasLedgerEntry ? (
+              <div className="space-y-5">
+                {entryStatus === "watched" ? (
+                  /* WATCHED DISPLAY */
+                  <div className="space-y-5">
+                    <div className="pt-1">
+                      <SurgeScoreDisplay
+                        surgeScore={surgeScore}
+                        peakSnapshot={peakMagnitude}
+                        currentPeakScore={currentPeakScore}
+                        size="sm"
+                      />
+                    </div>
+
+                    {/* Editorial Quote Block */}
+                    {hasBreakdown || isOwnProfile ? (
+                      <button
+                        onClick={() => handleOpenFullViewer(!hasBreakdown)}
+                        className="text-left w-full group cursor-pointer space-y-2 pt-1"
+                      >
+                        <p className="font-serif italic text-sm md:text-base text-white/85 leading-relaxed pl-3.5 border-l-2 border-[#D97706]/60 line-clamp-3 group-hover:text-white transition-colors">
+                          "{afterThoughts || preThoughts || original?.description || "No thought notes recorded yet for this entry."}"
+                        </p>
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-[#D97706] group-hover:text-amber-400 pl-3.5 transition-colors flex items-center gap-1">
+                          {hasBreakdown ? (
+                            <>
+                              Read Full Thoughts <ArrowRight className="w-3 h-3" />
+                            </>
+                          ) : (
+                            <>
+                              Add Thoughts <ArrowRight className="w-3 h-3" />
+                            </>
+                          )}
+                        </p>
+                      </button>
+                    ) : (
+                      <p className="font-serif italic text-sm md:text-base text-white/75 leading-relaxed pl-3.5 border-l-2 border-[#D97706]/40 line-clamp-3">
+                        "{preThoughts || original?.description || "No thoughts recorded yet."}"
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  /* PLAN TO WATCH DISPLAY */
+                  <div className="p-4 rounded-2xl bg-amber-500/[0.04] border border-amber-500/20 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Clock className="w-4 h-4 text-amber-400" />
+                        <span className="text-[10px] font-black uppercase tracking-[0.2em] text-amber-300">
+                          In Watchlist (Plan to Watch)
+                        </span>
+                      </div>
+                    </div>
+
+                    <p className="text-xs text-white/70 italic leading-relaxed pl-3 border-l-2 border-amber-500/40">
+                      "{preThoughts || original?.description || "Added to watchlist."}"
+                    </p>
+                  </div>
+                )}
+              </div>
+            ) : (
+              /* NO LEDGER ENTRY (Favorited / Works-only interaction) */
+              <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-2.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  {(original?.isFavoritedByProfile || originalData?.isFavoritedByProfile) && (
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.2em] text-[#D97706]">
+                      <Heart className="w-3.5 h-3.5 fill-[#D97706] text-[#D97706]" />
+                      Favorited
+                    </span>
+                  )}
+                  {(creditedWorksCount > 0 || original?.hasWorkByProfile || originalData?.hasWorkByProfile) && (
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.2em] text-white/70">
+                      <Sparkles className="w-3.5 h-3.5 text-white/60" />
+                      {creditedWorksCount} {creditedWorksCount === 1 ? "Work" : "Works"} Created
+                    </span>
+                  )}
                 </div>
-              )}
-            </div>
+                {original?.description && (
+                  <p className="text-xs text-white/65 leading-relaxed line-clamp-3">
+                    {original.description}
+                  </p>
+                )}
+              </div>
+            )}
 
             {/* Collection Button */}
             <div className="pt-2">
@@ -343,7 +388,16 @@ export function LibraryItemSheet({ originalId, profileId, libraryEntryId, origin
               </div>
 
               {/* Primary Hero Action Button */}
-              {hasBreakdown ? (
+              {hasLedgerEntry && isOwnProfile && !hasBreakdown ? (
+                <button
+                  onClick={() => handleOpenFullViewer(true)}
+                  className="w-full py-3.5 px-4 rounded-2xl bg-amber-500 hover:bg-amber-400 text-black font-black uppercase tracking-widest text-xs transition-all flex items-center justify-center gap-2 shadow-[0_0_24px_rgba(245,158,11,0.25)] hover:shadow-[0_0_32px_rgba(245,158,11,0.4)] cursor-pointer font-extrabold"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span>Add Thoughts</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              ) : (
                 <button
                   onClick={() => {
                     onClose();
@@ -352,15 +406,6 @@ export function LibraryItemSheet({ originalId, profileId, libraryEntryId, origin
                   className="w-full py-3.5 px-4 rounded-2xl bg-amber-500 hover:bg-amber-400 text-black font-black uppercase tracking-widest text-xs transition-all flex items-center justify-center gap-2 shadow-[0_0_24px_rgba(245,158,11,0.25)] hover:shadow-[0_0_32px_rgba(245,158,11,0.4)] cursor-pointer font-extrabold"
                 >
                   <span>View Original</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              ) : (
-                <button
-                  onClick={() => handleOpenFullViewer(true)}
-                  className="w-full py-3.5 px-4 rounded-2xl bg-amber-500 hover:bg-amber-400 text-black font-black uppercase tracking-widest text-xs transition-all flex items-center justify-center gap-2 shadow-[0_0_24px_rgba(245,158,11,0.25)] hover:shadow-[0_0_32px_rgba(245,158,11,0.4)] cursor-pointer font-extrabold"
-                >
-                  <Sparkles className="w-4 h-4" />
-                  <span>Add Thoughts</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               )}

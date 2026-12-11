@@ -203,7 +203,7 @@ export const ActiveFestivalSpotlight = memo(function ActiveFestivalSpotlight({
                     <div className="flex items-center gap-2 mt-3 pt-2 border-t border-white/[0.04]">
                       <span className={`w-1.5 h-1.5 rounded-full ${isLive ? 'bg-red-500 animate-pulse' : 'bg-white/30'}`} />
                       <span className="text-[9px] font-bold uppercase tracking-wider text-white/40">
-                        {isLive ? 'Submissions Open' : isConcluded ? 'Archived' : 'Upcoming'}
+                        {isLive ? 'Submissions Open' : isConcluded ? 'Ended' : 'Upcoming'}
                       </span>
                     </div>
                   </div>

@@ -25,6 +25,7 @@ import { useAuth, parseColorTheme } from "../../context/AuthContext";
 import { apiFetch, getSafeApiErrorMessage, isAuthGuardBlocked, showToast } from "@/lib/api";
 import type { TheatreItem, Original } from "../../types";
 import type { WallPost } from "../../types/wall";
+import { mapBackendWallPost } from "@/utils/wallPostMapper";
 import { DEFAULT_AVATAR_PLACEHOLDER } from "@/constants/placeholders";
 
 /**
@@ -46,44 +47,6 @@ import { DEFAULT_AVATAR_PLACEHOLDER } from "@/constants/placeholders";
  *      and UI components like ProfileHero, UnifiedTheatre, WallFeed, OriginalPosterCard,
  *      LibraryItemSheet, etc.
  */
-/**
- * Maps a TARS WallPostItem (GET /profiles/{id}/wall) to the frontend WallPost type.
- * Infers the post type from which optional pin field is present.
- */
-function mapBackendWallPost(raw: any): WallPost {
-  const framedWorkId = raw.framedWorkId || raw.pinnedWorkId;
-  const framedOriginalId = raw.framedOriginalId || raw.pinnedOriginalId;
-  const framedRecommendationId = raw.framedRecommendationId || raw.pinnedRecommendationId;
-
-  let type: WallPost["type"] = "LINE";
-  if (framedWorkId) type = "PIN_WORK";
-  else if (framedOriginalId) type = "PIN_ORIGINAL";
-  else if (framedRecommendationId) type = "RECOMMENDATION";
-
-  return {
-    id: raw.id,
-    artistId: raw.artistId || "",
-    artistName: raw.artistName || "Artist",
-    artistImage: raw.artistImage || DEFAULT_AVATAR_PLACEHOLDER,
-    type,
-    text: raw.text ?? undefined,
-    framedWorkId: framedWorkId ?? undefined,
-    pinnedWorkId: framedWorkId ?? undefined,
-    framedWork: raw.framedWork ?? undefined,
-    framedOriginalId: framedOriginalId ?? undefined,
-    pinnedOriginalId: framedOriginalId ?? undefined,
-    framedOriginal: raw.framedOriginal ?? undefined,
-    framedRecommendationId: framedRecommendationId ?? undefined,
-    pinnedRecommendationId: framedRecommendationId ?? undefined,
-    framedRecommendation: raw.framedRecommendation ?? undefined,
-    totalReactions: raw.totalReactions,
-    totalSaves: raw.totalSaves,
-    isSaved: raw.isSaved,
-    userReaction: raw.userReaction,
-    postedAt: raw.postedAt,
-  };
-}
-
 const THEMES: Record<
   string,
   {

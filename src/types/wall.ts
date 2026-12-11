@@ -68,6 +68,11 @@ export interface WallPost {
   /** Avatar image URL of the artist */
   artistImage: string;
 
+  /** Handle, spirit & favorites count of the artist */
+  artistHandle?: string;
+  artistSpirit?: number;
+  artistFavoritesCount?: number;
+
   /**
    * Post type discriminator.
    * Canonical values: "LINE" | "FRAME" | "QUOTE"

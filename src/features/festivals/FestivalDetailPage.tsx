@@ -11,8 +11,9 @@ import { UpdateFestivalModal } from './components/UpdateFestivalModal';
 import { AddPanelistModal } from './components/AddPanelistModal';
 import { OriginalArtist, ReleaseSectionWork, TheatreItem } from '../../types';
 import { PosterImage } from '../../components/PosterImage';
-import { apiFetch, getSafeApiErrorMessage, showToast } from '@/lib/api';
+import { apiFetch, getSafeApiErrorMessage, isAuthGuardBlocked, showToast } from '@/lib/api';
 import { useAuth } from '../../context/AuthContext';
+import type { SetMember } from '../sets/hooks/useSetMemberSearch';
 
 export function FestivalDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -180,7 +181,12 @@ export function FestivalDetailPage() {
     );
   }
 
-  const isLive = localFestival.status === 'LIVE';
+  const endMs = localFestival?.endDate ? new Date(localFestival.endDate).getTime() : NaN;
+  const isEnded =
+    localFestival?.status === 'CONCLUDED' ||
+    (!Number.isNaN(endMs) && endMs < Date.now());
+  const isUpcoming = !isEnded && localFestival?.status === 'UPCOMING';
+  const isLive = !isEnded && !isUpcoming && localFestival?.status === 'LIVE';
   const isOrganizer = Boolean(
     currentArtist?.id &&
       localFestival?.organizerId &&
@@ -191,16 +197,83 @@ export function FestivalDetailPage() {
       participants.some((p) => String(p.id) === String(currentArtist.id))
   );
 
-  const handleAddPanelist = (handle: string) => {
-    const cleanHandle = handle.startsWith('@') ? handle.slice(1) : handle;
-    const found = {
-      id: `p-${Date.now()}`,
-      name: cleanHandle,
-      image: `https://ui-avatars.com/api/?name=${encodeURIComponent(cleanHandle)}`,
-      spirit: 0,
-      works: 0,
-    } as OriginalArtist;
-    setAddedPanelists(prev => [found, ...prev]);
+  const handleUpdateFestival = async (updates: {
+    title: string;
+    description: string;
+    rules: string[];
+    startDate: string;
+    endDate: string;
+  }): Promise<boolean> => {
+    if (!id || isEnded) return false;
+    try {
+      const res = await apiFetch(`/festivals/${id}/update`, {
+        method: 'POST',
+        body: JSON.stringify({
+          name: updates.title.trim() || null,
+          description: updates.description.trim() || null,
+          rules: updates.rules.length > 0 ? updates.rules.join('\n') : null,
+          start_date: updates.startDate || null,
+          end_date: updates.endDate || null,
+        }),
+      });
+      if (!res.ok) {
+        if (!isAuthGuardBlocked(res)) {
+          showToast(getSafeApiErrorMessage(res, "Failed to update festival"), "error");
+        }
+        return false;
+      }
+
+      setLocalFestival((prev: any) => (prev ? { ...prev, ...updates } : prev));
+      showToast("Festival updated", "success");
+      return true;
+    } catch {
+      showToast("Network error while updating festival", "error");
+      return false;
+    }
+  };
+
+  const handleAddPanelist = async (member: SetMember): Promise<boolean> => {
+    if (!id || isEnded) return false;
+    try {
+      const res = await apiFetch(`/festivals/${id}/panelists/update`, {
+        method: 'POST',
+        body: JSON.stringify({
+          insert: true,
+          artist_id: member.profileId,
+        }),
+      });
+      if (!res.ok) {
+        if (!isAuthGuardBlocked(res)) {
+          showToast(getSafeApiErrorMessage(res, "Failed to add panelist"), "error");
+        }
+        return false;
+      }
+
+      const added: OriginalArtist = {
+        id: member.profileId,
+        name: member.name,
+        image: member.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(member.name)}`,
+        spirit: 0,
+        works: 0,
+      };
+      setAddedPanelists((prev) =>
+        prev.some((p) => String(p.id) === String(member.profileId)) ? prev : [added, ...prev]
+      );
+      setLocalFestival((prev: any) =>
+        prev
+          ? {
+              ...prev,
+              panelistsTotal:
+                typeof prev.panelistsTotal === 'number' ? prev.panelistsTotal + 1 : prev.panelistsTotal,
+            }
+          : prev
+      );
+      showToast(`${member.name} added as panelist`, "success");
+      return true;
+    } catch {
+      showToast("Network error while adding panelist", "error");
+      return false;
+    }
   };
 
   const festivalCommands: CommandItem[] = [
@@ -209,28 +282,28 @@ export function FestivalDetailPage() {
       icon: <Settings className="w-4 h-4" />, 
       action: () => setIsUpdateModalOpen(true),
       description: 'Curation & Rules (Organizer)',
-      visible: isOrganizer,
+      visible: isOrganizer && !isEnded,
     },
     { 
       label: 'Panelist Upload', 
       icon: <Upload className="w-4 h-4 text-yellow-400" />, 
       action: () => navigate(`/works/new?festivalId=${id}&role=panelist`),
       description: 'Submit Official Entry',
-      visible: isPanelist,
+      visible: isPanelist && !isEnded,
     },
     { 
       label: 'Member Upload', 
       icon: <Upload className="w-4 h-4" />, 
       action: () => navigate(`/works/new?festivalId=${id}&role=member`),
       description: 'Submit Community Work',
-      visible: true,
+      visible: !isEnded,
     },
     { 
       label: 'Add Panelist', 
       icon: <Plus className="w-4 h-4" />, 
       action: () => setIsAddPanelistModalOpen(true),
       description: 'Invite Creator (Organizer)',
-      visible: isOrganizer,
+      visible: isOrganizer && !isEnded,
     },
     { 
       label: 'Share', 
@@ -279,7 +352,9 @@ export function FestivalDetailPage() {
                  </div>
                ) : (
                  <div className="flex items-center gap-1.5 px-2.5 py-1 bg-white/10 rounded-[3px]">
-                   <span className="text-[8px] font-black uppercase tracking-[0.25em] text-white/50">Archived</span>
+                   <span className="text-[8px] font-black uppercase tracking-[0.25em] text-white/50">
+                     {isUpcoming ? 'Upcoming' : 'Ended'}
+                   </span>
                  </div>
                )}
                <span className="text-[9px] font-black uppercase tracking-[0.3em] text-white/50">
@@ -358,24 +433,26 @@ export function FestivalDetailPage() {
 
       {/* ─── Layer IV: Festival Theatre Preview ───────────────────────────── */}
       <TheatrePreviewSection
-        title={`${localFestival.title} Archive`}
+        title={`${localFestival.title} Theatre`}
         works={theatreWorks}
         enterUrl={`/festivals/${localFestival.id}/theatre`}
       />
 
       {/* Modals */}
-      {isUpdateModalOpen && localFestival && (
+      {isUpdateModalOpen && localFestival && !isEnded && (
         <UpdateFestivalModal
           isOpen={isUpdateModalOpen}
           festival={localFestival}
           onClose={() => setIsUpdateModalOpen(false)}
-          onSave={(updates) => setLocalFestival((prev: any) => (prev ? { ...prev, ...updates } : prev))}
+          onSave={handleUpdateFestival}
         />
       )}
 
-      {isAddPanelistModalOpen && (
+      {isAddPanelistModalOpen && !isEnded && (
         <AddPanelistModal
           isOpen={isAddPanelistModalOpen}
+          setId={localFestival?.setId}
+          existingPanelistIds={participants.map((p) => String(p.id))}
           onClose={() => setIsAddPanelistModalOpen(false)}
           onAdd={handleAddPanelist}
         />

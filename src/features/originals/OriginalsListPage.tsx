@@ -1,14 +1,18 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
+import { AnimatePresence } from "motion/react";
 import { OriginalPosterCard } from "./components/OriginalPosterCard";
+import { OriginalActionDock } from "./components/OriginalActionDock";
 import { EmptyState, EMPTY_PRESETS } from "../../components/EmptyState";
 import { usePaginatedOriginals } from "@/hooks/usePaginatedOriginals";
 import { MobileTopHeader } from "../navigation/MobileTopHeader";
 import { DesktopHeader } from "../navigation/DesktopHeader";
+import type { Original } from "@/types/originals";
 
 export function OriginalsListPage() {
   // Page size 24 cleanly fills 8, 6, 4, 3, and 2 column responsive layouts without row gaps
   const { items, loading, loadingMore, hasMore, loadMore } = usePaginatedOriginals(24);
+  const [selectedOriginal, setSelectedOriginal] = useState<Original | null>(null);
   const bottomObserverTarget = useRef<HTMLDivElement>(null);
 
   // Automated infinite scroll triggered when scrolling near the end of the list
@@ -59,6 +63,7 @@ export function OriginalsListPage() {
                   key={original.id}
                   original={original}
                   index={index}
+                  onClick={() => setSelectedOriginal(original)}
                 />
               ))}
             </div>
@@ -86,6 +91,15 @@ export function OriginalsListPage() {
           </div>
         )}
       </main>
+
+      <AnimatePresence>
+        {selectedOriginal && (
+          <OriginalActionDock
+            original={selectedOriginal}
+            onClose={() => setSelectedOriginal(null)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }
