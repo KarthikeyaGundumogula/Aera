@@ -18,6 +18,7 @@ import { FavoriteButton } from "../../../components/FavoriteButton";
 import { CreateRecommendationModal } from "../../../components/CreateRecommendationModal";
 import { formatReleaseDate } from "@/utils/time";
 import { apiFetch, getSafeApiErrorMessage, isAuthGuardBlocked, showToast } from "@/lib/api";
+import { findExistingLedgerEntry, recordLedgerEntry } from "@/lib/ledgerGuard";
 import { useAuth } from "@/context/AuthContext";
 
 interface OriginalActionDockProps {
@@ -129,6 +130,17 @@ export function OriginalActionDock({ original, onClose }: OriginalActionDockProp
     setIsLedgerBusy(true);
 
     try {
+      const existing = await findExistingLedgerEntry(detail.id);
+      if (existing) {
+        if (existing.status === "watched") {
+          showToast("Already in the Ledger", "error");
+          return;
+        }
+        onClose();
+        navigate(`/ledger/${existing.entryId}?edit=true&status=watched`);
+        return;
+      }
+
       const res = await apiFetch("/library/new", {
         method: "POST",
         body: JSON.stringify({
@@ -144,6 +156,7 @@ export function OriginalActionDock({ original, onClose }: OriginalActionDockProp
         const json = await res.json().catch(() => ({}));
         const entryId = json?.data?.id;
         if (entryId) {
+          recordLedgerEntry(detail.id, entryId, "want_to_watch");
           onClose();
           navigate(`/ledger/${entryId}?edit=true&status=watched`);
           return;
@@ -185,6 +198,12 @@ export function OriginalActionDock({ original, onClose }: OriginalActionDockProp
     setIsLedgerBusy(true);
 
     try {
+      const existing = await findExistingLedgerEntry(detail.id);
+      if (existing) {
+        showToast("Already in the Ledger", "error");
+        return;
+      }
+
       const res = await apiFetch("/library/new", {
         method: "POST",
         body: JSON.stringify({
@@ -197,6 +216,11 @@ export function OriginalActionDock({ original, onClose }: OriginalActionDockProp
       });
 
       if (res.ok) {
+        const json = await res.json().catch(() => ({}));
+        const entryId = json?.data?.id;
+        if (entryId) {
+          recordLedgerEntry(detail.id, entryId, "want_to_watch");
+        }
         window.dispatchEvent(new CustomEvent("ledgerUpdated"));
         window.dispatchEvent(new CustomEvent("libraryUpdated"));
         showToast("Added to Watchlist", "success");
@@ -204,7 +228,7 @@ export function OriginalActionDock({ original, onClose }: OriginalActionDockProp
         const errJson = await res.json().catch(() => ({}));
         const raw = (errJson?.error || errJson?.message || "").toLowerCase();
         if (res.status === 409 || raw.includes("already") || raw.includes("exist") || raw.includes("unique")) {
-          showToast("Already exists", "info");
+          showToast("Already in the Ledger", "error");
         } else if (!isAuthGuardBlocked(res)) {
           showToast(getSafeApiErrorMessage(res, "Unable to add to Watchlist"), "error");
         }

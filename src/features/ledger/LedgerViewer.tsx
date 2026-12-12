@@ -688,6 +688,7 @@ function InPlaceBreakdownEditor({
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 import { apiFetch, getSafeApiErrorMessage, isAuthGuardBlocked, showToast } from "@/lib/api";
+import { findExistingLedgerEntry, recordLedgerEntry } from "@/lib/ledgerGuard";
 
 export function LedgerViewer() {
   const { id } = useParams<{ id: string }>();
@@ -932,6 +933,7 @@ export function LedgerViewer() {
   ) => {
     if (entryStatus === "watched" && newStatus === "want_to_watch") {
       // One-way transition only: watched items cannot be reverted to watchlist
+      showToast("Already in the Ledger", "error");
       return;
     }
 
@@ -1122,6 +1124,13 @@ export function LedgerViewer() {
       return;
     }
     try {
+      const existing = await findExistingLedgerEntry(entry.originalId);
+      if (existing) {
+        setAddedToLedger(true);
+        showToast("Already in the Ledger", "error");
+        return;
+      }
+
       const res = await apiFetch(`/library/new`, {
         method: "POST",
         body: JSON.stringify({
@@ -1134,6 +1143,10 @@ export function LedgerViewer() {
         }),
       });
       if (res.ok) {
+        const json = await res.json().catch(() => ({}));
+        if (json?.data?.id) {
+          recordLedgerEntry(entry.originalId, json.data.id, "want_to_watch");
+        }
         setAddedToLedger(true);
         triggerToast("Added to Ledger");
       } else {
@@ -1147,7 +1160,7 @@ export function LedgerViewer() {
           raw.includes("unique")
         ) {
           setAddedToLedger(true);
-          triggerToast("Already added");
+          showToast("Already in the Ledger", "error");
         } else if (!isAuthGuardBlocked(res)) {
           triggerToast(getSafeApiErrorMessage(res, "Unable to add to Ledger"));
         }

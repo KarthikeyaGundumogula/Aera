@@ -39,6 +39,23 @@ export interface OriginalStar {
 
 export interface OriginalMaker extends OriginalStar {}
 
+export interface OriginalFranchiseItem {
+  id: string;
+  title: string;
+  coverImage: string;
+  releaseDate?: string | null;
+  category: string;
+  isCurrent: boolean;
+}
+
+export interface OriginalEpisodeItem {
+  id: string;
+  title: string;
+  description?: string | null;
+  epNumber: number;
+  releaseDate?: string | null;
+}
+
 export interface Original {
   id: string;
   libraryEntryId?: string;
@@ -48,6 +65,9 @@ export interface Original {
   associatedWith?: string;
   membersCount?: number;
   taggedWorksCount?: number;
+  category?: "MOVIE" | "SERIES" | string;
+  isSequel?: boolean;
+  franchise?: OriginalFranchiseItem[];
   stats: {
     presence: number;
     members: number;

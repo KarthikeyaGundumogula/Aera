@@ -40,6 +40,7 @@ import {
   ProfileEditPage,
   ProfilePage,
   OriginalRecommendationsPage,
+  RecommendationsPage,
   WallPostPage,
   SavedPage,
   // Works
@@ -163,6 +164,7 @@ function AppRoutes() {
             <Route path="/profile/edit" element={<ProfileEditPage />} />
             <Route path="/profile/:profileId" element={<ProfilePage />} />
             <Route path="/profile/:profileId/recommendations/:originalId" element={<OriginalRecommendationsPage />} />
+            <Route path="/recommendations" element={<RecommendationsPage />} />
             {/* Wall post deep-link — standalone single post viewer */}
             <Route path="/wall/:artistId/:postId" element={<WallPostPage />} />
             <Route path="/wall/:postId" element={<WallPostPage />} />

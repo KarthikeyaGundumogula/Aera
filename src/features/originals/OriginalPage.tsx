@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from "motion/react";
-import { ArrowRight, BookPlus, Settings, Plus, Loader2, Heart } from "lucide-react";
+import { ArrowRight, ArrowLeft, BookPlus, Settings, Plus, Loader2, Heart, Film, Layers } from "lucide-react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import {
   useState,
@@ -12,7 +12,8 @@ import { PersonProfile, MakerProfile } from "../shared/profile";
 import { SectionHeader } from "../../components/SectionHeader";
 import { CinematicPageHeader } from "../../components/CinematicPageHeader";
 import { FavoriteButton } from "../../components/FavoriteButton";
-import { apiFetch, getSafeApiErrorMessage } from "@/lib/api";
+import { apiFetch, getSafeApiErrorMessage, showToast } from "@/lib/api";
+import { findExistingLedgerEntry, recordLedgerEntry } from "@/lib/ledgerGuard";
 
 import { useAuth } from "../../context/AuthContext";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
@@ -22,10 +23,11 @@ import { OriginalStats } from "./components/OriginalStats";
 import { HeroResonanceSignature } from "./components/HeroResonanceSignature";
 import { CommandCenter, CommandItem } from "../../components/CommandCenter";
 import { OriginalManagementModal } from "./components/OriginalManagementModal";
+import { LedgerStatusModal } from "./components/LedgerStatusModal";
 import { RecentReleasesSection } from "../shared/components/RecentReleasesSection";
 import { PosterImage } from "../../components/PosterImage";
-import { formatReleaseDate } from "@/utils/time";
-import { Original } from "../../types/originals";
+import { formatReleaseDate, formatReleaseYear } from "@/utils/time";
+import { Original, OriginalEpisodeItem } from "../../types/originals";
 import { TheatreItem } from "../../types";
 
 interface OriginalClaims {
@@ -45,12 +47,20 @@ export function OriginalPage() {
     setTimeout(() => setToastMessage(null), 3000);
   };
   const [showManagement, setShowManagement] = useState(false);
+  const [showLedgerModal, setShowLedgerModal] = useState(false);
+  const [ledgerBusy, setLedgerBusy] = useState(false);
+  const [ledgerBusyChoice, setLedgerBusyChoice] = useState<"WANT_TO_WATCH" | "WATCHED" | null>(null);
   const isMobile = useMediaQuery();
   const [localOriginal, setLocalOriginal] = useState<Original | null>(null);
   const [isFavorited, setIsFavorited] = useState(false);
   const [favoritesCount, setFavoritesCount] = useState(0);
   const [officialReleases, setOfficialReleases] = useState<any[]>([]);
   const [theatreWorks, setTheatreWorks] = useState<TheatreItem[]>([]);
+  const [episodes, setEpisodes] = useState<OriginalEpisodeItem[]>([]);
+  const [episodesPage, setEpisodesPage] = useState(1);
+  const [episodesTotal, setEpisodesTotal] = useState(0);
+  const [episodesHasMore, setEpisodesHasMore] = useState(false);
+  const [episodesLoading, setEpisodesLoading] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const original = localOriginal;
@@ -83,6 +93,9 @@ export function OriginalPage() {
                 "https://images.unsplash.com/photo-1536440136628-849c177e76a1",
               releaseDate: remote.releaseDate || undefined,
               genre: remote.genre || [],
+              category: remote.category || "MOVIE",
+              isSequel: Boolean(remote.isSequel),
+              franchise: Array.isArray(remote.franchise) ? remote.franchise : [],
               stats: {
                 presence: remote.stats?.presence || 0,
                 members: remote.stats?.members || 0,
@@ -196,6 +209,46 @@ export function OriginalPage() {
     };
   }, [id]);
 
+  // Reset episodes pagination when original changes
+  useEffect(() => {
+    setEpisodes([]);
+    setEpisodesPage(1);
+    setEpisodesTotal(0);
+    setEpisodesHasMore(false);
+  }, [id]);
+
+  // Fetch paginated episodes ONLY when Original category is SERIES
+  useEffect(() => {
+    if (!id || !localOriginal || localOriginal.id !== id || localOriginal.category !== "SERIES") {
+      return;
+    }
+    let isMounted = true;
+    setEpisodesLoading(true);
+
+    apiFetch(`/originals/${id}/episodes?page=${episodesPage}&limit=10`)
+      .then(async (res) => {
+        if (!isMounted) return;
+        if (res.ok) {
+          const json = await res.json();
+          setEpisodes(Array.isArray(json.data) ? json.data : []);
+          setEpisodesTotal(typeof json.total === "number" ? json.total : 0);
+          setEpisodesHasMore(Boolean(json.hasMore));
+        } else {
+          triggerToast(getSafeApiErrorMessage(res, "Failed to load episodes"));
+        }
+      })
+      .catch(() => {
+        if (isMounted) triggerToast("Network error loading episodes");
+      })
+      .finally(() => {
+        if (isMounted) setEpisodesLoading(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [id, localOriginal?.id, localOriginal?.category, episodesPage]);
+
   const isAssociatedOwner = Boolean(
     currentArtist &&
     (currentArtist.role?.toLowerCase() === "associated_owner" ||
@@ -207,46 +260,125 @@ export function OriginalPage() {
     canCreateRelease: isAssociatedOwner,
   };
 
-  const handleSaveToLedger = useCallback(async () => {
+  const handleSaveToLedger = useCallback(() => {
     if (!original?.id) return;
     if (!currentArtist) {
       triggerToast("Sign in required to save to Ledger");
+      navigate("/profile/login");
       return;
     }
-    try {
-      const res = await apiFetch("/library/new", {
-        method: "POST",
-        body: JSON.stringify({
-          original_id: original.id,
-          visibility: true,
-          status: "WANT_TO_WATCH",
-          entry_type: "MOVIE",
-          surge_score: 0,
-        }),
-      });
-      if (res.ok) {
-        triggerToast("Saved to Ledger");
-      } else {
-        const json = await res.json().catch(() => null);
-        const raw = (json?.message || json?.error || "").toLowerCase();
-        if (
-          res.status === 409 ||
-          res.status === 400 ||
-          raw.includes("already") ||
-          raw.includes("exist") ||
-          raw.includes("identifier") ||
-          raw.includes("duplicate") ||
-          raw.includes("unique")
-        ) {
-          triggerToast("Already added");
-        } else {
-          triggerToast("Unable to save to Ledger");
-        }
+    setShowLedgerModal(true);
+  }, [original?.id, currentArtist, navigate]);
+
+  const handleLedgerStatusSelect = useCallback(
+    async (chosenStatus: "WANT_TO_WATCH" | "WATCHED") => {
+      if (!original?.id || ledgerBusy) return;
+      if (!currentArtist) {
+        triggerToast("Sign in required to save to Ledger");
+        navigate("/profile/login");
+        return;
       }
-    } catch {
-      triggerToast("Network error");
-    }
-  }, [original?.id, currentArtist]);
+
+      setLedgerBusy(true);
+      setLedgerBusyChoice(chosenStatus);
+      const entryType = original.category === "SERIES" ? "SERIES" : "MOVIE";
+
+      try {
+        // Block duplicate / already-in-ledger requests on the frontend without hitting POST /library/new
+        const existing = await findExistingLedgerEntry(original.id);
+        if (existing) {
+          setShowLedgerModal(false);
+          if (chosenStatus === "WANT_TO_WATCH" || existing.status === "watched") {
+            showToast("Already in the Ledger", "error");
+            return;
+          }
+          navigate(`/ledger/${existing.entryId}?edit=true&status=watched`);
+          return;
+        }
+
+        const res = await apiFetch("/library/new", {
+          method: "POST",
+          body: JSON.stringify({
+            original_id: original.id,
+            visibility: true,
+            status: "WANT_TO_WATCH",
+            entry_type: entryType,
+            surge_score: null,
+          }),
+        });
+
+        if (chosenStatus === "WANT_TO_WATCH") {
+          if (res.ok) {
+            const json = await res.json().catch(() => ({}));
+            const entryId = json?.data?.id;
+            if (entryId) {
+              recordLedgerEntry(original.id, entryId, "want_to_watch");
+            }
+            window.dispatchEvent(new CustomEvent("ledgerUpdated"));
+            window.dispatchEvent(new CustomEvent("libraryUpdated"));
+            setShowLedgerModal(false);
+            triggerToast("Added to Plan to Watch");
+          } else {
+            const json = await res.json().catch(() => null);
+            const raw = (json?.message || json?.error || "").toLowerCase();
+            if (
+              res.status === 409 ||
+              res.status === 400 ||
+              raw.includes("already") ||
+              raw.includes("exist") ||
+              raw.includes("identifier") ||
+              raw.includes("duplicate") ||
+              raw.includes("unique")
+            ) {
+              setShowLedgerModal(false);
+              showToast("Already in the Ledger", "error");
+            } else {
+              triggerToast(getSafeApiErrorMessage(res, "Unable to save to Ledger"));
+            }
+          }
+          return;
+        }
+
+        // chosenStatus === "WATCHED": create if not exists, then open LedgerViewer in update mode
+        if (res.ok) {
+          const json = await res.json().catch(() => ({}));
+          const entryId = json?.data?.id;
+          if (entryId) {
+            recordLedgerEntry(original.id, entryId, "want_to_watch");
+            window.dispatchEvent(new CustomEvent("ledgerUpdated"));
+            window.dispatchEvent(new CustomEvent("libraryUpdated"));
+            setShowLedgerModal(false);
+            navigate(`/ledger/${entryId}?edit=true&status=watched`);
+            return;
+          }
+        }
+
+        // Entry already exists -> resolve existing libraryEntryId
+        const listRes = await apiFetch("/library").catch(() => null);
+        if (listRes?.ok) {
+          const listJson = await listRes.json().catch(() => ({}));
+          const items: any[] = Array.isArray(listJson?.data) ? listJson.data : [];
+          const existing = items.find(
+            (it) => String(it.id || it.originalId || it.original_id) === String(original.id),
+          );
+          const existingEntryId = existing?.libraryEntryId || existing?.library_entry_id;
+          if (existingEntryId) {
+            setShowLedgerModal(false);
+            navigate(`/ledger/${existingEntryId}?edit=true&status=watched`);
+            return;
+          }
+        }
+
+        triggerToast(getSafeApiErrorMessage(res, "Unable to open Ledger editor"));
+      } catch {
+        triggerToast("Network error. Please try again.");
+      } finally {
+        setLedgerBusy(false);
+        setLedgerBusyChoice(null);
+      }
+    },
+    [original?.id, original?.category, ledgerBusy, currentArtist, navigate],
+  );
 
   const handleFavoriteToggle = useCallback(async () => {
     if (!original?.id) return;
@@ -441,6 +573,20 @@ export function OriginalPage() {
               initial={{ y: 20, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
             >
+              {(original.isSequel || original.category === "SERIES") && (
+                <div className="flex items-center gap-2 mb-2.5">
+                  {original.isSequel && (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-amber-500/35 bg-amber-500/15 backdrop-blur-md text-[9px] font-black uppercase tracking-[0.25em] text-amber-300">
+                      Sequel
+                    </span>
+                  )}
+                  {original.category === "SERIES" && (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-white/20 bg-black/50 backdrop-blur-md text-[9px] font-black uppercase tracking-[0.25em] text-white/80">
+                      Series
+                    </span>
+                  )}
+                </div>
+              )}
               <h1
                 className="font-black tracking-tighter mb-2 uppercase leading-[0.82] whitespace-pre-wrap drop-shadow-2xl"
                 style={{
@@ -543,6 +689,153 @@ export function OriginalPage() {
           className="pt-8 pb-6"
         />
       </div>
+
+      {/* Franchise Inclusions (sorted by release date) */}
+      {original.franchise && original.franchise.length > 1 && (
+        <section className="px-8 pt-4 pb-6">
+          <SectionHeader
+            icon={Layers}
+            title="Franchise Inclusions"
+            containerClassName="mb-5"
+          />
+
+          <div className="overflow-x-auto no-scrollbar pb-2 -mx-8 px-8">
+            <div className="flex gap-4 w-max">
+              {original.franchise.map((entry, idx) => {
+                const year = formatReleaseYear(entry.releaseDate);
+                return (
+                  <button
+                    key={entry.id}
+                    onClick={() => {
+                      if (!entry.isCurrent) navigate(`/originals/${entry.id}`);
+                    }}
+                    disabled={entry.isCurrent}
+                    className={`group flex flex-col w-28 sm:w-32 text-left transition-all ${
+                      entry.isCurrent ? "cursor-default" : "cursor-pointer"
+                    }`}
+                  >
+                    <div
+                      className={`relative aspect-[2/3] w-full rounded-xl overflow-hidden border transition-all duration-300 ${
+                        entry.isCurrent
+                          ? "border-amber-400/70 ring-2 ring-amber-400/20 shadow-[0_0_24px_rgba(245,158,11,0.18)]"
+                          : "border-white/10 group-hover:border-white/30"
+                      }`}
+                    >
+                      <PosterImage
+                        src={entry.coverImage}
+                        alt={entry.title}
+                        info={year || undefined}
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                      <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/75 border border-white/10 text-[8px] font-mono text-white/60">
+                        {String(idx + 1).padStart(2, "0")}
+                      </span>
+                      {entry.isCurrent && (
+                        <span className="absolute bottom-2 inset-x-2 text-center py-0.5 rounded bg-amber-500 text-black text-[8px] font-black uppercase tracking-widest">
+                          Current
+                        </span>
+                      )}
+                    </div>
+                    <p
+                      className={`mt-2 text-[11px] font-black uppercase tracking-tight line-clamp-1 ${
+                        entry.isCurrent
+                          ? "text-amber-300"
+                          : "text-white/85 group-hover:text-white"
+                      }`}
+                    >
+                      {entry.title}
+                    </p>
+                    <p className="text-[9px] font-mono text-white/35 mt-0.5">
+                      {year || entry.category}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Series Episodes (only fetched & shown when category === "SERIES") */}
+      {original.category === "SERIES" && (episodesLoading || episodes.length > 0) && (
+        <section className="px-8 pt-4 pb-6">
+          <div className="flex items-center justify-between gap-4 mb-5">
+            <SectionHeader
+              icon={Film}
+              title="Episodes"
+              containerClassName="opacity-100"
+            />
+            {episodesTotal > 0 && (
+              <span className="text-[10px] font-mono uppercase tracking-widest text-white/35 shrink-0">
+                {episodesTotal} Total
+              </span>
+            )}
+          </div>
+
+          {episodesLoading ? (
+            <div className="flex items-center justify-center py-10">
+              <Loader2 className="w-5 h-5 animate-spin text-amber-400" />
+            </div>
+          ) : (
+            <>
+              <div className="divide-y divide-white/[0.06] border-y border-white/[0.06]">
+                {episodes.map((ep) => (
+                  <div
+                    key={ep.id}
+                    className="py-3.5 flex items-start justify-between gap-4"
+                  >
+                    <div className="flex items-start gap-3.5 min-w-0">
+                      <span className="text-[11px] font-mono font-bold text-amber-400/80 pt-0.5 shrink-0 w-8">
+                        E{String(ep.epNumber).padStart(2, "0")}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-white/90 leading-snug">
+                          {ep.title}
+                        </p>
+                        {ep.description && (
+                          <p className="text-xs text-white/45 line-clamp-1 mt-1">
+                            {ep.description}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    {ep.releaseDate && formatReleaseDate(ep.releaseDate) && (
+                      <span className="text-[10px] font-mono text-white/35 shrink-0 pt-0.5">
+                        {formatReleaseDate(ep.releaseDate)}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              {(episodesPage > 1 || episodesHasMore) && (
+                <div className="flex items-center justify-between pt-4">
+                  <button
+                    onClick={() => setEpisodesPage((p) => Math.max(1, p - 1))}
+                    disabled={episodesPage <= 1}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-white/10 bg-white/[0.03] text-[10px] font-black uppercase tracking-widest text-white/75 hover:bg-white/10 disabled:opacity-25 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    Prev
+                  </button>
+                  <span className="text-[10px] font-mono text-white/40">
+                    Page {episodesPage}
+                  </span>
+                  <button
+                    onClick={() => setEpisodesPage((p) => p + 1)}
+                    disabled={!episodesHasMore}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-white/10 bg-white/[0.03] text-[10px] font-black uppercase tracking-widest text-white/75 hover:bg-white/10 disabled:opacity-25 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  >
+                    Next
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </section>
+      )}
 
       {/* Star Spotlight */}
       {original.stars && original.stars.length > 0 && (
@@ -651,6 +944,21 @@ export function OriginalPage() {
               {toastMessage}
             </span>
           </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Add to Ledger Status Modal */}
+      <AnimatePresence>
+        {showLedgerModal && (
+          <LedgerStatusModal
+            title={original.title}
+            coverImage={original.coverImage}
+            releaseYear={formatReleaseYear(original.releaseDate)}
+            isBusy={ledgerBusy}
+            busyChoice={ledgerBusyChoice}
+            onSelect={handleLedgerStatusSelect}
+            onClose={() => !ledgerBusy && setShowLedgerModal(false)}
+          />
         )}
       </AnimatePresence>
 

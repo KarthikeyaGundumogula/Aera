@@ -14,6 +14,8 @@ import { RecommendationsSection } from "./components/RecommendationsSection";
 import { DiscussionsSection } from "./components/DiscussionsSection";
 import { YoutubeReleasesSection } from "./components/YoutubeReleasesSection";
 import { TopOriginalsSection } from "./components/TopOriginalsSection";
+import { ArtistRecommendationsSection } from "./components/ArtistRecommendationsSection";
+import { DailiesSection } from "./components/DailiesSection";
 import { FestivalsSection } from "./components/FestivalsSection";
 import { SectionHeader } from "../../components/SectionHeader";
 import { EmptyState } from "../../components/EmptyState";
@@ -69,6 +71,18 @@ export default function HallPage() {
 
       <main className="pt-20 md:pt-24">
         {/* ══════════════════════════════════════════════════════
+            DAILIES — NETWORK SIGNALS (OPEN ON TAP)
+        ══════════════════════════════════════════════════════ */}
+        <motion.section
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+          className="mb-8"
+        >
+          <DailiesSection />
+        </motion.section>
+
+        {/* ══════════════════════════════════════════════════════
             NEW SCENE — TALK OF THE WEEK ORIGINALS
         ══════════════════════════════════════════════════════ */}
         <motion.section
@@ -78,6 +92,19 @@ export default function HallPage() {
           className="mb-6"
         >
           <TopOriginalsSection />
+        </motion.section>
+
+        {/* ══════════════════════════════════════════════════════
+            ARTIST RECOMMENDATIONS
+        ══════════════════════════════════════════════════════ */}
+        <motion.section
+          id="section-recommendations"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.08, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          className="mb-6 scroll-mt-24"
+        >
+          <ArtistRecommendationsSection />
         </motion.section>
 
 

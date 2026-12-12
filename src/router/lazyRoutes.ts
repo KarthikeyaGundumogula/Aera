@@ -69,6 +69,10 @@ export const OriginalRecommendationsPage = lazy(() =>
   import("@/features/profile").then((m) => ({ default: m.OriginalRecommendationsPage })),
 );
 
+export const RecommendationsPage = lazy(() =>
+  import("@/features/recommendations").then((m) => ({ default: m.RecommendationsPage })),
+);
+
 export const WallPostPage = lazy(
   () => import("@/features/profile/WallPostPage"),
 );

@@ -12,6 +12,7 @@ import { useNavigate, Navigate, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
 import { useAuth } from "../../context/AuthContext";
 import { PostCard } from "../../components/PostCard";
+import { mapBackendWallPost } from "@/utils/wallPostMapper";
 import { FeedRecommendationCard } from "../../components/FeedRecommendationCard";
 import { useWorkNavigation } from "../../hooks/useWorkNavigation";
 import { FHLoader } from "@/components/FHLoader";
@@ -76,40 +77,6 @@ function mapSavedWorkToTheatreItem(work: SavedWorkItem): TheatreItem {
     artist: work.artistName ?? undefined,
     artistAvatar: work.artistAvatar ?? undefined,
     artistHandle: work.artistHandle ?? undefined,
-  };
-}
-
-function mapBackendWallPost(raw: any): WallPost {
-  const framedWorkId = raw.framedWorkId || raw.pinnedWorkId;
-  const framedOriginalId = raw.framedOriginalId || raw.pinnedOriginalId;
-  const framedRecommendationId = raw.framedRecommendationId || raw.pinnedRecommendationId;
-
-  let type: WallPost["type"] = "LINE";
-  if (framedWorkId) type = "PIN_WORK";
-  else if (framedOriginalId) type = "PIN_ORIGINAL";
-  else if (framedRecommendationId) type = "RECOMMENDATION";
-
-  return {
-    id: raw.id,
-    artistId: raw.artistId || "",
-    artistName: raw.artistName || "Artist",
-    artistImage: raw.artistImage || DEFAULT_AVATAR_PLACEHOLDER,
-    type,
-    text: raw.text ?? undefined,
-    framedWorkId: framedWorkId ?? undefined,
-    pinnedWorkId: framedWorkId ?? undefined,
-    framedWork: raw.framedWork ?? undefined,
-    framedOriginalId: framedOriginalId ?? undefined,
-    pinnedOriginalId: framedOriginalId ?? undefined,
-    framedOriginal: raw.framedOriginal ?? undefined,
-    framedRecommendationId: framedRecommendationId ?? undefined,
-    pinnedRecommendationId: framedRecommendationId ?? undefined,
-    framedRecommendation: raw.framedRecommendation ?? undefined,
-    totalReactions: raw.totalReactions ?? 0,
-    totalSaves: raw.totalSaves ?? 0,
-    isSaved: true,
-    userReaction: raw.userReaction,
-    postedAt: raw.postedAt,
   };
 }
 
@@ -307,6 +274,7 @@ export default function SavedPage() {
       artistId: rawWork.artistHandle || "",
       artistName: rawWork.artistName || "Artist",
       artistImage: rawWork.artistAvatar || DEFAULT_AVATAR_PLACEHOLDER,
+      artistHandle: rawWork.artistHandle ?? undefined,
       type: "PIN_WORK",
       pinnedWorkId: String(rawWork.id),
       text: undefined,

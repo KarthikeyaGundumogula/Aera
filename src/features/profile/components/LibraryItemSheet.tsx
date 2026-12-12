@@ -108,6 +108,7 @@ export function LibraryItemSheet({ originalId, profileId, libraryEntryId, origin
   const handleStatusChange = async (newStatus: "watched" | "want_to_watch") => {
     if (entryStatus === "watched" && newStatus === "want_to_watch") {
       // One-way transition only: watched items cannot be reverted to watchlist
+      showToast("Already in the Ledger", "error");
       return;
     }
 

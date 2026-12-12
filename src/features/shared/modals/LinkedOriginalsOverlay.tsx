@@ -3,7 +3,12 @@ import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
 import { LedgerAction } from "../../../components/actions/LedgerAction";
 import { useAuth } from "../../../context/AuthContext";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, showToast } from "@/lib/api";
+import {
+  findExistingLedgerEntry,
+  recordLedgerEntry,
+  removeLedgerEntryByOriginal,
+} from "@/lib/ledgerGuard";
 import type { LinkedOriginal } from "../../../types";
 
 export interface LinkedOriginalsOverlayProps {
@@ -68,6 +73,7 @@ export function LinkedOriginalsOverlay({
         });
 
         if (res.ok) {
+          removeLedgerEntryByOriginal(id);
           setLibraryEntryMap((prev) => {
             const next = { ...prev };
             delete next[id];
@@ -78,6 +84,16 @@ export function LinkedOriginalsOverlay({
           onShowToast("Failed to remove from Library");
         }
       } else {
+        const existing = await findExistingLedgerEntry(id);
+        if (existing) {
+          setLibraryEntryMap((prev) => ({
+            ...prev,
+            [id]: existing.entryId,
+          }));
+          showToast("Already in the Ledger", "error");
+          return;
+        }
+
         const res = await apiFetch("/library/new", {
           method: "POST",
           body: JSON.stringify({
@@ -92,6 +108,7 @@ export function LinkedOriginalsOverlay({
         if (res.ok) {
           const json = await res.json().catch(() => null);
           const newEntryId = json?.data?.id || json?.data || `lib-${Date.now()}`;
+          recordLedgerEntry(id, String(newEntryId), "want_to_watch");
           setLibraryEntryMap((prev) => ({
             ...prev,
             [id]: String(newEntryId),

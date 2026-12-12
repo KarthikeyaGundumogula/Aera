@@ -15,7 +15,8 @@ import {
 import { PosterImage } from "@/components/PosterImage";
 import { formatReleaseDate } from "@/utils/time";
 import { useSearchQuery } from "@/lib/search";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, showToast } from "@/lib/api";
+import { findExistingLedgerEntry, recordLedgerEntry } from "@/lib/ledgerGuard";
 
 // ─── Design Token ─────────────────────────────────────────────────────────────
 const AMBER = "#D97706";
@@ -276,12 +277,25 @@ export function LedgerEntryModal({ isOpen, onClose }: LedgerEntryModalProps) {
     };
 
     try {
+      if (isUuid) {
+        const existing = await findExistingLedgerEntry(selectedOriginal.id);
+        if (existing) {
+          setErrorMsg("Already in the Ledger");
+          showToast("Already in the Ledger", "error");
+          return;
+        }
+      }
+
       const res = await apiFetch("/library/new", {
         method: "POST",
         body: JSON.stringify(payload),
       });
 
       if (res.ok) {
+        const json = await res.json().catch(() => ({}));
+        if (isUuid && json?.data?.id) {
+          recordLedgerEntry(selectedOriginal.id, json.data.id, "want_to_watch");
+        }
         setIsAdded(true);
         window.dispatchEvent(new CustomEvent("ledgerUpdated"));
         window.dispatchEvent(new CustomEvent("libraryUpdated"));
@@ -298,7 +312,8 @@ export function LedgerEntryModal({ isOpen, onClose }: LedgerEntryModalProps) {
           raw.includes("duplicate") ||
           raw.includes("unique")
         ) {
-          setErrorMsg("Already added to your Ledger");
+          setErrorMsg("Already in the Ledger");
+          showToast("Already in the Ledger", "error");
         } else {
           setErrorMsg(`Failed to log entry (HTTP ${res.status}). Verify profile login.`);
         }
@@ -327,6 +342,18 @@ export function LedgerEntryModal({ isOpen, onClose }: LedgerEntryModalProps) {
     }
 
     try {
+      const existing = await findExistingLedgerEntry(selectedOriginal.id);
+      if (existing) {
+        if (existing.status === "watched") {
+          setErrorMsg("Already in the Ledger");
+          showToast("Already in the Ledger", "error");
+          return;
+        }
+        onClose();
+        navigate(`/ledger/${existing.entryId}?edit=true&status=watched`);
+        return;
+      }
+
       const res = await apiFetch("/library/new", {
         method: "POST",
         body: JSON.stringify({
@@ -342,6 +369,7 @@ export function LedgerEntryModal({ isOpen, onClose }: LedgerEntryModalProps) {
       if (res.ok) {
         const json = await res.json().catch(() => ({}));
         const entryId = json?.data?.id || selectedOriginal.id;
+        recordLedgerEntry(selectedOriginal.id, entryId, "want_to_watch");
         window.dispatchEvent(new CustomEvent("ledgerUpdated"));
         window.dispatchEvent(new CustomEvent("libraryUpdated"));
         onClose();
