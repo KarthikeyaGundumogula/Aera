@@ -44,7 +44,7 @@ export default defineConfig({
     port: 3000,
     strictPort: false,
     proxy: {
-      '^/(auth|admin|artists|dailies|festivals|library|originals|profiles|search|sets|theatre|thoughts|wall|works|health_check)': {
+      '^/(auth|admin|artists|dailies|festivals|gifs|library|originals|profiles|search|sets|theatre|thoughts|wall|works|health_check)': {
         target: process.env.VITE_BACKEND_URL || 'http://127.0.0.1:8000',
         changeOrigin: true,
         bypass: (req) => {

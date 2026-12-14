@@ -24,6 +24,7 @@ export interface TheatreItem {
   aspectRatio?: number; 
   originalIds?: string[]; // Reference to Originals (can be multiple)
   recId?: string;        // Links to Recommendation.id — only set when category === 'Recommendation'
+  totalGifs?: number;
 }
 
 /**
@@ -64,6 +65,7 @@ export interface EditWorkDetail {
   category: "EDIT";
   stars: number;
   saves?: number;
+  totalGifs?: number;
   createdAt: string;
   srcId: string;
   platform: string;
@@ -80,6 +82,7 @@ export interface PosterWorkDetail {
   category: "POSTER";
   stars: number;
   saves?: number;
+  totalGifs?: number;
   createdAt: string;
   srcId: string;
   isStarred?: boolean;
@@ -95,6 +98,7 @@ export interface ScriptWorkDetail {
   category: "STORYBOARD" | "SCRIPT";
   stars: number;
   saves?: number;
+  totalGifs?: number;
   createdAt: string;
   images?: string[];
   captions?: string[];

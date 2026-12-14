@@ -36,6 +36,7 @@ interface SavedWorkItem {
   artistName: string | null;
   artistAvatar: string | null;
   artistHandle: string | null;
+  totalGifs?: number;
 }
 
 function mapSavedWorkToTheatreItem(work: SavedWorkItem): TheatreItem {
@@ -77,6 +78,7 @@ function mapSavedWorkToTheatreItem(work: SavedWorkItem): TheatreItem {
     artist: work.artistName ?? undefined,
     artistAvatar: work.artistAvatar ?? undefined,
     artistHandle: work.artistHandle ?? undefined,
+    totalGifs: work.totalGifs,
   };
 }
 

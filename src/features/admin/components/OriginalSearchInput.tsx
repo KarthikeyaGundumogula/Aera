@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Search, X, Loader2, Film } from "lucide-react";
 import { useSearchQuery, OriginalHit } from "@/lib/search";
+import { resolveMediaUrl } from "@/utils/media";
 
 interface OriginalSearchInputProps {
   value: string;
@@ -77,7 +78,7 @@ export function OriginalSearchInput({
           <div className="flex items-center gap-3 overflow-hidden">
             {selectedOriginal.coverImg ? (
               <img
-                src={selectedOriginal.coverImg}
+                src={resolveMediaUrl(selectedOriginal.coverImg, "w185")}
                 alt={selectedOriginal.title}
                 className="w-10 h-10 rounded-xl object-cover object-top border border-white/20 shrink-0"
               />
@@ -147,7 +148,7 @@ export function OriginalSearchInput({
                     >
                       {orig.coverImg ? (
                         <img
-                          src={orig.coverImg}
+                          src={resolveMediaUrl(orig.coverImg, "w185")}
                           alt={orig.title}
                           className="w-8 h-8 rounded-lg object-cover object-top border border-white/10 shrink-0"
                         />

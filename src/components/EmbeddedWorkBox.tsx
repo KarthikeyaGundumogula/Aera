@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 const GRID_ITEMS: any[] = [];
 import { TheatreItem } from "../types/theatre";
 import { useWorkNavigation } from "../hooks/useWorkNavigation";
+import { resolveMediaUrl } from "@/utils/media";
 
 export interface EmbeddedWorkData {
   id: string;
@@ -122,7 +123,7 @@ export function EmbeddedWorkBox({
         <div className="relative w-10 h-10 rounded-lg overflow-hidden bg-black/40 border border-white/10 flex-shrink-0 flex items-center justify-center">
           {image ? (
             <img
-              src={image}
+              src={resolveMediaUrl(image, "w185")}
               alt={title}
               onError={() => setImageError(true)}
               className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
@@ -172,7 +173,7 @@ export function EmbeddedWorkBox({
     >
       {image ? (
         <img
-          src={image}
+          src={resolveMediaUrl(image, "w500")}
           alt={title}
           onError={() => setImageError(true)}
           className="w-full h-full object-cover object-center group-hover:scale-[1.01] transition-transform duration-300"

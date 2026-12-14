@@ -3,6 +3,7 @@ import { TheatreItem } from "../../../types";
 import { BaseWorkProps } from "./types";
 import { useWorkNavigation } from "../../../hooks/useWorkNavigation";
 import { SurgeBars } from "../../../components/SurgeBars";
+import { resolveMediaUrl } from "@/utils/media";
 
 // ─── RecommendationWork ───────────────────────────────────────────────────────
 
@@ -40,7 +41,7 @@ export const RecommendationWork = memo(function RecommendationWork({
     >
       {/* Layer 1: Movie poster */}
       <img
-        src={item.thumbnail || item.image}
+        src={resolveMediaUrl(item.thumbnail || item.image, "w500")}
         alt={item.title ?? "Recommendation"}
         loading={priority}
         decoding="async"

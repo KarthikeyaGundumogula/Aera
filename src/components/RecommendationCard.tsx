@@ -25,6 +25,7 @@ import { formatRelativeTime } from "@/utils/time";
 import { useWorkNavigation } from "@/hooks/useWorkNavigation";
 import type { TheatreItem } from "../types/theatre";
 import { apiFetch, getSafeApiErrorMessage, isAuthGuardBlocked } from "@/lib/api";
+import { resolveMediaUrl } from "@/utils/media";
 import { CinematicToast } from "../features/shared/modals/CinematicToast";
 
 interface Props {
@@ -530,7 +531,7 @@ export const RecommendationCard = memo(function RecommendationCard({
                   aria-label="View artist profile"
                 >
                   <img
-                    src={artist.profilePicture}
+                    src={resolveMediaUrl(artist.profilePicture, "w185")}
                     alt={artist.name || artist.stageName}
                     className="w-7 h-7 rounded-lg border border-white/[0.1] object-cover object-top"
                   />

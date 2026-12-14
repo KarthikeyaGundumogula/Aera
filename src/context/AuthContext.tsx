@@ -61,6 +61,7 @@ export function mapBackendWorkToTheatreItem(raw: {
   artistAvatar?: string;
   category?: string;
   aspectRatio?: number;
+  totalGifs?: number;
 }): TheatreItem {
   const rawCategory = raw.workType || raw.work_type || raw.category || "Edit";
   const category: TheatreItem["category"] =
@@ -106,6 +107,7 @@ export function mapBackendWorkToTheatreItem(raw: {
     artist: raw.artist,
     artistAvatar: raw.artistAvatar,
     aspectRatio: raw.aspectRatio,
+    totalGifs: raw.totalGifs,
   };
 }
 

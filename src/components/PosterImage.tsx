@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Film } from "lucide-react";
+import { resolveMediaUrl, type TmdbImageSize } from "@/utils/media";
 
 interface PosterImageProps {
   src?: string | null;
@@ -9,6 +10,7 @@ interface PosterImageProps {
   loading?: "lazy" | "eager";
   decoding?: "async" | "auto" | "sync";
   draggable?: boolean;
+  tmdbSize?: TmdbImageSize;
 }
 
 export function PosterImage({
@@ -19,10 +21,11 @@ export function PosterImage({
   loading = "lazy",
   decoding = "async",
   draggable,
+  tmdbSize = "w500",
 }: PosterImageProps) {
   const [hasError, setHasError] = useState(false);
 
-  const cleanSrc = src && typeof src === "string" ? src.trim() : "";
+  const cleanSrc = resolveMediaUrl(src, tmdbSize);
   const isInvalid = !cleanSrc || hasError;
 
   if (isInvalid) {

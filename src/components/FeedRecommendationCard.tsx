@@ -25,6 +25,7 @@ import { formatRelativeTime } from "@/utils/time";
 import { useWorkNavigation } from "@/hooks/useWorkNavigation";
 import type { TheatreItem } from "../types/theatre";
 import { apiFetch, getSafeApiErrorMessage, isAuthGuardBlocked, showToast } from "@/lib/api";
+import { resolveMediaUrl } from "@/utils/media";
 
 export interface FeedRecommendationCardProps {
   rec: Recommendation;
@@ -405,7 +406,7 @@ export const FeedRecommendationCard = memo(function FeedRecommendationCard({
                     }}
                   >
                     <img
-                      src={rec.artist.profilePicture}
+                      src={resolveMediaUrl(rec.artist.profilePicture, "w185")}
                       alt={rec.artist.name}
                       className="w-7 h-7 rounded-lg border border-white/[0.1] object-cover object-top"
                     />

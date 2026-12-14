@@ -28,48 +28,13 @@ import { apiFetch, getSafeApiErrorMessage, isAuthGuardBlocked, showToast } from 
 import type { WallPost } from "../../types/wall";
 import type { DiscussionItem } from "@/types/discussions";
 import type { Recommendation } from "@/types/recommendations";
+import { mapBackendWallPost } from "../../utils/wallPostMapper";
 import { PostCard } from "../../components/PostCard";
 import { DiscussionCard } from "../shared/discussions/DiscussionCard";
 import { FeedRecommendationCard } from "../../components/FeedRecommendationCard";
 import { ConfirmDeleteModal } from "../shared/modals/ConfirmDeleteModal";
 import { PostLineModal } from "../../components/PostLineModal";
 import { CreateRecommendationModal } from "../../components/CreateRecommendationModal";
-
-const DEFAULT_AVATAR_PLACEHOLDER = "/assets/profile_card.png";
-
-function mapBackendWallPost(raw: any): WallPost {
-  const framedWorkId = raw.framedWorkId || raw.pinnedWorkId;
-  const framedOriginalId = raw.framedOriginalId || raw.pinnedOriginalId;
-  const framedRecommendationId = raw.framedRecommendationId || raw.pinnedRecommendationId;
-
-  let type: WallPost["type"] = "LINE";
-  if (framedWorkId) type = "PIN_WORK";
-  else if (framedOriginalId) type = "PIN_ORIGINAL";
-  else if (framedRecommendationId) type = "RECOMMENDATION";
-
-  return {
-    id: raw.id,
-    artistId: raw.artistId || "",
-    artistName: raw.artistName || "Artist",
-    artistImage: raw.artistImage || DEFAULT_AVATAR_PLACEHOLDER,
-    type,
-    text: raw.text ?? undefined,
-    framedWorkId: framedWorkId ?? undefined,
-    pinnedWorkId: framedWorkId ?? undefined,
-    framedWork: raw.framedWork ?? undefined,
-    framedOriginalId: framedOriginalId ?? undefined,
-    pinnedOriginalId: framedOriginalId ?? undefined,
-    framedOriginal: raw.framedOriginal ?? undefined,
-    framedRecommendationId: framedRecommendationId ?? undefined,
-    pinnedRecommendationId: framedRecommendationId ?? undefined,
-    framedRecommendation: raw.framedRecommendation ?? undefined,
-    totalReactions: raw.totalReactions,
-    totalSaves: raw.totalSaves,
-    isSaved: raw.isSaved,
-    userReaction: raw.userReaction,
-    postedAt: raw.postedAt,
-  };
-}
 
 type StudioTab = "works" | "wall" | "discussions" | "recommendations";
 

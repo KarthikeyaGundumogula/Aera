@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { Sparkles, ArrowLeft, Layers, RefreshCw, Bookmark } from "lucide-react";
 import { apiFetch, getSafeApiErrorMessage, showToast } from "@/lib/api";
+import { resolveMediaUrl } from "@/utils/media";
 import { PostCard } from "@/components/PostCard";
 import { useWorkNavigation } from "@/hooks/useWorkNavigation";
 import { FHLoader } from "@/components/FHLoader";
@@ -78,6 +79,7 @@ export function OriginalWorksPage() {
               image: w.thumbnail || undefined,
               srcId: w.srcId || undefined,
               platform: w.platform || undefined,
+              totalGifs: w.totalGifs,
             }));
             setWorks(mapped);
             setTotalCount(mapped.length);
@@ -194,7 +196,7 @@ export function OriginalWorksPage() {
           <div className="flex items-center gap-4">
             {original?.coverImage ? (
               <img
-                src={original.coverImage}
+                src={resolveMediaUrl(original.coverImage, "w342")}
                 alt={original.title}
                 className="w-12 h-16 object-cover rounded-xl border border-white/10 shadow-md"
               />

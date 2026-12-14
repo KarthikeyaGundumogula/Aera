@@ -6,6 +6,7 @@ import { GrainOverlay } from "./effects/GrainOverlay";
 import { CinematicInput } from "./recommendation/CinematicInput";
 import { OriginalsSearch } from "./recommendation/OriginalsSearch";
 import { apiFetch, getSafeApiErrorMessage, showToast } from "@/lib/api";
+import { resolveMediaUrl } from "@/utils/media";
 import { useAuth } from "@/context/AuthContext";
 
 // ─── Design Token ─────────────────────────────────────────────────────────────
@@ -244,7 +245,7 @@ export function CreateRecommendationModal({
                     {selectedOriginal ? (
                       <>
                         <img
-                          src={selectedOriginal.coverImage}
+                          src={resolveMediaUrl(selectedOriginal.coverImage, "w342")}
                           alt={selectedOriginal.title}
                           className="absolute inset-0 w-full h-full object-cover object-top transition-[filter] duration-500 group-hover:brightness-50"
                         />

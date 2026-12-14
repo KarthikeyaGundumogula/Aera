@@ -7,6 +7,7 @@ import { TheatreItem } from "../types";
 import { useAuth } from "@/context/AuthContext";
 
 import { apiFetch, getSafeApiErrorMessage } from "@/lib/api";
+import { resolveMediaUrl } from "@/utils/media";
 
 interface QuoteModalProps {
   isOpen: boolean;
@@ -195,7 +196,7 @@ export function QuoteModal({ isOpen, onClose, item, renderTop, onQuoteSubmit }: 
                     <div className="relative w-full aspect-video overflow-hidden bg-[#0a0a0a]">
                       {item.image ? (
                     <img
-                      src={item.image}
+                      src={resolveMediaUrl(item.image, "w500")}
                       alt={item.title ?? "Quoted work"}
                       className="w-full h-full object-cover object-top"
                       loading="lazy"
@@ -229,7 +230,7 @@ export function QuoteModal({ isOpen, onClose, item, renderTop, onQuoteSubmit }: 
                   <div className="flex items-center gap-3">
                     <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold overflow-hidden shrink-0">
                       {item.artistAvatar ? (
-                        <img src={item.artistAvatar} alt={item.artist || "Artist"} className="w-full h-full object-cover" />
+                        <img src={resolveMediaUrl(item.artistAvatar, "w185")} alt={item.artist || "Artist"} className="w-full h-full object-cover" />
                       ) : (
                         item.artist?.slice(0, 2).toUpperCase() || "UN"
                       )}

@@ -9,6 +9,8 @@ import { FeedRecommendationCard } from "./FeedRecommendationCard";
 import { Original } from "../types/originals";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { ReactionAction } from "./actions/ReactionAction";
+import { GifAction } from "./actions/GifAction";
+import { EntityGifsDrawer } from "./gifs/EntityGifsDrawer";
 import { ReactionId } from "../types/reactions";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -21,6 +23,7 @@ import { EmbeddedWorkBox } from "./EmbeddedWorkBox";
 
 import { formatRelativeTime } from "@/utils/time";
 import { formatStat } from "../utils/number";
+import { resolveMediaUrl } from "@/utils/media";
 
 export interface ArtistOverride {
   id?: string;
@@ -49,6 +52,7 @@ interface CardLayoutProps {
   themeGradient?: [string, string];
   hideReactions?: boolean;
   totalReactions?: number;
+  totalGifs?: number;
   initialReaction?: ReactionId | null;
   isSaved?: boolean;
   onToggleSave?: () => void;
@@ -72,6 +76,7 @@ const CardLayout: React.FC<CardLayoutProps> = ({
   themeGradient,
   hideReactions = false,
   totalReactions,
+  totalGifs,
   initialReaction,
   isSaved: externalSaved,
   onToggleSave,
@@ -82,15 +87,32 @@ const CardLayout: React.FC<CardLayoutProps> = ({
   const [activeReaction, setActiveReaction] = useState<ReactionId | null>(initialReaction ?? null);
   const [reactionsCount, setReactionsCount] = useState<number>(totalReactions ?? 0);
   const [internalSaved, setInternalSaved] = useState<boolean>(externalSaved ?? false);
+  const [isGifsOpen, setIsGifsOpen] = useState(false);
+  const [gifsDelta, setGifsDelta] = useState(0);
+  const [syncedGifsBase, setSyncedGifsBase] = useState<number | null>(null);
   const navigate = useNavigate();
   const { currentArtist } = useAuth();
 
   const saved = onToggleSave && externalSaved !== undefined ? externalSaved : internalSaved;
+  const isRealWallPost =
+    Boolean(postId) &&
+    !postId.startsWith("saved-work-") &&
+    !postId.startsWith("post-work-");
+  const effectiveTotalGifs = Math.max(0, (syncedGifsBase ?? totalGifs ?? 0) + gifsDelta);
 
   useEffect(() => {
     setActiveReaction(initialReaction ?? null);
     setReactionsCount(totalReactions ?? 0);
   }, [postId, initialReaction, totalReactions]);
+
+  useEffect(() => {
+    setGifsDelta(0);
+    setSyncedGifsBase(null);
+  }, [postId, totalGifs]);
+
+  useEffect(() => {
+    setIsGifsOpen(false);
+  }, [postId]);
 
   useEffect(() => {
     if (externalSaved !== undefined) {
@@ -208,7 +230,7 @@ const CardLayout: React.FC<CardLayoutProps> = ({
       <div className="flex items-start justify-between gap-3 w-full">
         <div className="flex items-center gap-3 min-w-0">
           <img
-            src={artistImage}
+            src={resolveMediaUrl(artistImage, "w185")}
             alt={artistName}
             onClick={(e) => {
               e.stopPropagation();
@@ -303,7 +325,7 @@ const CardLayout: React.FC<CardLayoutProps> = ({
         {/* Attached Media */}
         {children && <div className="mt-3 w-full">{children}</div>}
 
-        {/* Action Row: Reaction + Save + Share (Wall Posts ONLY) */}
+        {/* Action Row: Reaction + Save + GIFs + Share (Wall Posts ONLY) */}
         {!hideReactions && (
           <div className="flex items-center gap-2 mt-4 mb-1 w-full">
             <div className="flex-1 min-w-0">
@@ -314,6 +336,15 @@ const CardLayout: React.FC<CardLayoutProps> = ({
                 variant="comment-bar"
               />
             </div>
+
+            {isRealWallPost && (
+              <GifAction
+                isActive={isGifsOpen}
+                onClick={() => setIsGifsOpen((prev) => !prev)}
+                count={formatStat(effectiveTotalGifs)}
+                variant="wall"
+              />
+            )}
 
             <button
               onClick={handleSaveToggle}
@@ -337,6 +368,23 @@ const CardLayout: React.FC<CardLayoutProps> = ({
           </div>
         )}
       </div>
+
+      {isRealWallPost && !hideReactions && (
+        <EntityGifsDrawer
+          isOpen={isGifsOpen}
+          onClose={() => setIsGifsOpen(false)}
+          entityType="wall_post"
+          entityId={postId}
+          entityTitle={text?.trim() ? text.trim() : `${artistName}'s Wall Post`}
+          ownerProfileId={artistId}
+          totalGifs={effectiveTotalGifs}
+          onTotalGifsDelta={(delta) => setGifsDelta((prev) => prev + delta)}
+          onTotalGifsSync={(count) => {
+            setSyncedGifsBase(count);
+            setGifsDelta(0);
+          }}
+        />
+      )}
     </div>
   );
 };
@@ -356,6 +404,7 @@ interface LineVariantProps {
   artistOverride?: ArtistOverride;
   themeGradient?: [string, string];
   totalReactions?: number;
+  totalGifs?: number;
   initialReaction?: ReactionId | null;
   isSaved?: boolean;
   onToggleSave?: () => void;
@@ -376,6 +425,7 @@ const LineVariant: React.FC<LineVariantProps> = ({
   artistOverride,
   themeGradient,
   totalReactions,
+  totalGifs,
   initialReaction,
   isSaved,
   onToggleSave,
@@ -395,6 +445,7 @@ const LineVariant: React.FC<LineVariantProps> = ({
     text={text}
     themeGradient={themeGradient}
     totalReactions={totalReactions}
+    totalGifs={totalGifs}
     initialReaction={initialReaction}
     isSaved={isSaved}
     onToggleSave={onToggleSave}
@@ -468,7 +519,7 @@ const FrameMediaPreview: React.FC<FrameMediaPreviewProps> = ({
     >
       {displayImage ? (
         <img
-          src={displayImage}
+          src={resolveMediaUrl(displayImage, "w500")}
           alt={displayTitle ?? "Framed item"}
           className="w-full h-full object-cover object-center group-hover/frame:scale-[1.01] transition-transform duration-300"
           loading="lazy"
@@ -535,6 +586,7 @@ interface FrameVariantProps {
   hideFrameBadge?: boolean;
   hideCameraPin?: boolean;
   totalReactions?: number;
+  totalGifs?: number;
   initialReaction?: ReactionId | null;
   isSaved?: boolean;
   onToggleSave?: () => void;
@@ -565,6 +617,7 @@ const FrameVariant: React.FC<FrameVariantProps> = ({
   hideFrameBadge,
   hideCameraPin,
   totalReactions,
+  totalGifs,
   initialReaction,
   isSaved,
   onToggleSave,
@@ -585,6 +638,7 @@ const FrameVariant: React.FC<FrameVariantProps> = ({
     themeGradient={themeGradient}
     hideReactions={hideReactions}
     totalReactions={totalReactions}
+    totalGifs={totalGifs}
     initialReaction={initialReaction}
     isSaved={isSaved}
     onToggleSave={onToggleSave}
@@ -625,6 +679,7 @@ interface RecommendationVariantProps {
   artistOverride?: ArtistOverride;
   themeGradient?: [string, string];
   totalReactions?: number;
+  totalGifs?: number;
   initialReaction?: ReactionId | null;
   isSaved?: boolean;
   onToggleSave?: () => void;
@@ -646,6 +701,7 @@ const RecommendationVariant: React.FC<RecommendationVariantProps> = ({
   artistOverride,
   themeGradient,
   totalReactions,
+  totalGifs,
   initialReaction,
   isSaved,
   onToggleSave,
@@ -665,6 +721,7 @@ const RecommendationVariant: React.FC<RecommendationVariantProps> = ({
       artistOverride={artistOverride}
       themeGradient={themeGradient}
       totalReactions={totalReactions}
+      totalGifs={totalGifs}
       initialReaction={initialReaction}
       isSaved={isSaved}
       onToggleSave={onToggleSave}
@@ -814,6 +871,7 @@ export const PostCard = memo<PostCardProps>(
     const postSaved = isSaved !== undefined ? isSaved : post.isSaved;
     const postReaction = (post.userReaction as ReactionId) || null;
     const postTotalReactions = post.totalReactions ?? 0;
+    const postTotalGifs = post.totalGifs ?? 0;
 
     const cardContent = (
       <>
@@ -838,6 +896,7 @@ export const PostCard = memo<PostCardProps>(
             artistOverride={artistOverride}
             themeGradient={themeGradient}
             totalReactions={postTotalReactions}
+            totalGifs={postTotalGifs}
             initialReaction={postReaction}
             isSaved={postSaved}
             onToggleSave={onToggleSave}
@@ -871,6 +930,7 @@ export const PostCard = memo<PostCardProps>(
               hideReactions={hideReactions}
               hideFrameBadge={shouldHideFrame}
               totalReactions={postTotalReactions}
+              totalGifs={postTotalGifs}
               initialReaction={postReaction}
               isSaved={postSaved}
               onToggleSave={onToggleSave}
@@ -893,6 +953,7 @@ export const PostCard = memo<PostCardProps>(
             artistOverride={artistOverride}
             themeGradient={themeGradient}
             totalReactions={postTotalReactions}
+            totalGifs={postTotalGifs}
             initialReaction={postReaction}
             isSaved={postSaved}
             onToggleSave={onToggleSave}

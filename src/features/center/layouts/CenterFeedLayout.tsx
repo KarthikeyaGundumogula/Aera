@@ -21,6 +21,7 @@ import {
 import { useLocation, useNavigate } from "react-router-dom";
 import type { TheatreItem, OriginalArtist, Festival } from "../../../types";
 import { apiFetch, getSafeApiErrorMessage, showToast } from "@/lib/api";
+import { resolveMediaUrl } from "@/utils/media";
 import { StageIcon } from "../../../components/icons/AppIcons";
 import { TopOriginalsAccordion } from "../../originals/components/TopOriginalsAccordion";
 import { SectionHeader } from "../../../components/SectionHeader";
@@ -196,7 +197,7 @@ export function CenterFeedLayout() {
                   >
                     <img
                       loading="lazy"
-                      src={safeHeroItem.coverImage}
+                      src={resolveMediaUrl(safeHeroItem.coverImage, "w780")}
                       className="w-full h-full object-cover object-top"
                       decoding="async"
                     />

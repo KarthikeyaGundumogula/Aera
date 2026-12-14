@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { LedgerAction } from "../../../components/actions/LedgerAction";
 import { useAuth } from "../../../context/AuthContext";
 import { apiFetch, showToast } from "@/lib/api";
+import { resolveMediaUrl } from "@/utils/media";
 import {
   findExistingLedgerEntry,
   recordLedgerEntry,
@@ -169,7 +170,7 @@ export function LinkedOriginalsOverlay({
                   >
                     <img
                       loading="lazy"
-                      src={item.coverImg}
+                      src={resolveMediaUrl(item.coverImg, "w342")}
                       alt={item.title}
                       onClick={() => handleNavigation(item.id)}
                       className="w-14 h-9 sm:w-20 sm:h-12 object-cover object-top rounded-md sm:rounded-lg opacity-90 cursor-pointer hover:opacity-100 transition-opacity"

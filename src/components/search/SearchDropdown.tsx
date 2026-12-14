@@ -4,6 +4,7 @@ import { Film, User, Loader2, AlertCircle, Sparkles, Layers } from 'lucide-react
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArtistAvatar } from "@/components/ArtistAvatar";
+import { resolveMediaUrl } from "@/utils/media";
 
 interface SearchDropdownProps {
   query: string;
@@ -146,7 +147,7 @@ export const SearchDropdown = memo(function SearchDropdown({
                   >
                     <div className="w-10 h-14 bg-white/5 rounded-lg overflow-hidden shrink-0 border border-white/10">
                       {original.coverImg ? (
-                        <img src={original.coverImg} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                        <img src={resolveMediaUrl(original.coverImg, "w185")} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center text-purple-400">
                           <Sparkles size={16} />

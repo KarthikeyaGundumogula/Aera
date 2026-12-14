@@ -26,6 +26,7 @@ import { Original } from "../../../../types";
 import { OWN_RELEASE_ORIGINAL } from "../../../../constants/originals";
 import type { UpdateUploadFormData } from "../../types";
 import { useSearchQuery } from "@/lib/search";
+import { resolveMediaUrl } from "@/utils/media";
 
 interface CreditsStepProps {
   originals: Original[];
@@ -158,7 +159,7 @@ export function CreditsStep({ originals, selectedIds, setFormData, onOriginalsCh
                   >
                     <img
                       loading="lazy"
-                      src={org.coverImage}
+                      src={resolveMediaUrl(org.coverImage, "w185")}
                       alt={org.title}
                       className="w-full h-full object-cover object-top"
                     />
@@ -194,7 +195,7 @@ export function CreditsStep({ originals, selectedIds, setFormData, onOriginalsCh
                 >
                   <img
                     loading="lazy"
-                    src={org.coverImage}
+                    src={resolveMediaUrl(org.coverImage, "w342")}
                     alt={org.title}
                     className={`w-full h-full object-cover object-top transition-opacity ${isSelected ? "opacity-40" : "opacity-60 group-hover:opacity-100"}`}
                   />

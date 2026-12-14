@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
 import { BookOpen, Eye, EyeOff } from "lucide-react";
 import type { LedgerItem } from "@/types/ledger";
+import { resolveMediaUrl } from "@/utils/media";
 
 interface LedgerSectionProps {
   items: LedgerItem[];
@@ -47,7 +48,7 @@ function LedgerCard({ item }: { item: LedgerItem }) {
       {/* Poster thumbnail */}
       <div className="relative h-48 overflow-hidden">
         <img
-          src={originalPosterUrl}
+          src={resolveMediaUrl(originalPosterUrl, "w342")}
           alt={originalName}
           className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
         />

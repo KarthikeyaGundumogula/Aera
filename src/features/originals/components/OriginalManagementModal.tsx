@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { X, Users, Calendar, Info, Trash2, Plus, Check, Shield, User, Briefcase } from "lucide-react";
 import { Original } from "../../../types";
 import { PersonSearchInput, CastMember } from "./creation/PersonSearchInput";
+import { resolveMediaUrl } from "@/utils/media";
 
 interface OriginalManagementModalProps {
   original: Original;
@@ -190,7 +191,7 @@ export function OriginalManagementModal({
                       >
                         <div className="w-8 h-8 rounded-lg bg-white/10 overflow-hidden flex-shrink-0">
                           {person.profilePicture ? (
-                            <img loading="lazy" src={person.profilePicture} alt={person.actorName} className="w-full h-full object-cover object-top" />
+                            <img loading="lazy" src={resolveMediaUrl(person.profilePicture, "w185")} alt={person.actorName} className="w-full h-full object-cover object-top" />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center"><User className="w-4 h-4 text-white/20" /></div>
                           )}

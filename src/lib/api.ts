@@ -319,6 +319,7 @@ function describeMutationOperation(path: string, method: string): string {
   if (clean.includes('/unfavorite_original')) return 'Unfavorite Original';
   if (clean.includes('/new/wall_post')) return 'Post to Wall';
   if (clean.includes('/delete/wall_post')) return 'Delete Wall Post';
+  if (clean.includes('/artists/wall_post/') && clean.includes('/gifs')) return method === 'DELETE' ? 'Remove GIF' : 'Post GIF';
   if (clean.includes('/update_stage')) return 'Update Profile';
   if (clean.includes('/recommendations/new')) return 'Write Recommendation';
   if (clean.includes('/recommendations/') && clean.includes('/delete')) return 'Delete Recommendation';
@@ -330,6 +331,7 @@ function describeMutationOperation(path: string, method: string): string {
   if (clean.includes('/works/') && clean.includes('/update')) return 'Update Work';
   if (clean.includes('/works/') && clean.includes('/delete')) return 'Delete Work';
   if (clean.includes('/works/') && clean.includes('/star')) return 'Star Work';
+  if (clean.includes('/works/') && clean.includes('/gifs')) return method === 'DELETE' ? 'Remove GIF' : 'Post GIF';
   if (clean.includes('/sets/new')) return 'Create Set';
   if (clean.includes('/new/discussion')) return 'Start Discussion';
   if (clean.includes('/new/comment')) return 'Post Comment';

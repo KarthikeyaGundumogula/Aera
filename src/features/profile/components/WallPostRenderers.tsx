@@ -16,6 +16,7 @@ import { formatRelativeTime } from "@/utils/time";
 import type { LedgerItem } from "@/types/ledger";
 import { LedgerWallCard } from "./LedgerWallCard";
 import { CollectionWorksModal } from "../../../components/CollectionWorksModal";
+import { resolveMediaUrl } from "@/utils/media";
 
 function AvatarFallback({ className }: { className: string }) {
   const baseClasses = className
@@ -43,11 +44,12 @@ function AvatarImage({
   alt: string;
   className: string;
 }) {
-  const [error, setError] = useState(!src);
+  const resolvedSrc = resolveMediaUrl(src, "w185");
+  const [error, setError] = useState(!resolvedSrc);
   if (error) return <AvatarFallback className={className} />;
   return (
     <img
-      src={src}
+      src={resolvedSrc}
       alt={alt}
       className={className}
       draggable={false}
@@ -70,7 +72,7 @@ function WorkActions({ item, onNavigate }: WorkActionsProps) {
       <div className="flex items-center gap-2 cursor-pointer group">
         {item.artistAvatar ? (
           <img
-            src={item.artistAvatar}
+            src={resolveMediaUrl(item.artistAvatar, "w185")}
             alt={item.artist || ""}
             className="w-7 h-7 rounded-xl object-cover object-top border border-white/10 group-hover:border-white/30 transition-colors shrink-0"
             draggable={false}
@@ -191,7 +193,7 @@ function CoverCard({ item, onNavigate }: CoverCardProps) {
       <div className="group relative w-full block aspect-[4/5] rounded-xl overflow-hidden bg-white/[0.02] border border-white/[0.06] pointer-events-none">
         {item.image ? (
           <img
-            src={item.image}
+            src={resolveMediaUrl(item.image, "w500")}
             alt={item.title || ""}
             className="absolute inset-0 w-full h-full object-cover object-top opacity-85 group-hover:opacity-100 group-hover:scale-[1.03] transition-all duration-700"
             loading="lazy"
@@ -314,7 +316,7 @@ const FrameFull: React.FC<FrameFullProps> = ({
       {image && (
         <div className="relative w-full rounded-xl overflow-hidden shadow-2xl">
           <img
-            src={image}
+            src={resolveMediaUrl(image, "w500")}
             alt={title ?? "Framed"}
             className="w-full h-auto object-cover object-top"
             draggable={false}

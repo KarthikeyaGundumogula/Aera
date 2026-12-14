@@ -37,6 +37,7 @@ export function mapBackendWallPost(raw: any): WallPost {
     framedRecommendation: raw.framedRecommendation ?? undefined,
     totalReactions: raw.totalReactions,
     totalSaves: raw.totalSaves,
+    totalGifs: raw.totalGifs,
     isSaved: raw.isSaved,
     userReaction: raw.userReaction,
     postedAt: raw.postedAt,

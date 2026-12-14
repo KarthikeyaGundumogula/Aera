@@ -3,11 +3,13 @@ import { motion, AnimatePresence } from "motion/react";
 import { StarAction } from "../../../components/actions/StarAction";
 import { FrameAction } from "../../../components/actions/FrameAction";
 import { SaveAction } from "../../../components/actions/SaveAction";
+import { GifAction } from "../../../components/actions/GifAction";
 import { QuoteModal } from "../../../components/QuoteModal";
 import { WorkDetail, OriginalArtist, TheatreItem } from "../../../types";
 import { ViewerNav } from "../components/ViewerNav";
 import { ArtistProfile } from "../../shared/profile";
 import { ArtistContextPanel } from "../components/ArtistContextPanel";
+import { EntityGifsDrawer } from "../../../components/gifs/EntityGifsDrawer";
 import { Heart, BookPlus } from "lucide-react";
 import { SingleStar as Star } from "../../../components/icons/SingleStar";
 import { SpiritIcon } from "../../../components/icons/AppIcons";
@@ -17,6 +19,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useLocation } from "react-router-dom";
 
 import { formatStat } from "@/utils/number";
+import { resolveMediaUrl } from "@/utils/media";
 
 interface ViewerFrameProps {
   work: WorkDetail;
@@ -67,6 +70,9 @@ export function ViewerFrame({
   const [savesDelta, setSavesDelta] = useState(0);
   const [doubleTapFlash, setDoubleTapFlash] = useState(false);
   const [isQuoteModalOpen, setIsQuoteModalOpen] = useState(false);
+  const [isGifsDrawerOpen, setIsGifsDrawerOpen] = useState(false);
+  const [gifsDelta, setGifsDelta] = useState(0);
+  const [syncedGifsBase, setSyncedGifsBase] = useState<number | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const lastTapRef = useRef(0);
   const recordedViewWorkIdRef = useRef<string | null>(null);
@@ -115,11 +121,13 @@ export function ViewerFrame({
 
   const artistId = work.artist?.id || "";
   const artistName = work.artist?.stageName || "Unknown Artist";
-  const rawAvatar =
+  const rawAvatar = resolveMediaUrl(
     work.artist?.profilePicture ||
-    (work.artist as any)?.profile_picture ||
-    (work.artist as any)?.artistAvatar ||
-    "";
+      (work.artist as any)?.profile_picture ||
+      (work.artist as any)?.artistAvatar ||
+      "",
+    "w185",
+  );
 
   const isValidAvatar =
     typeof rawAvatar === "string" &&
@@ -151,10 +159,20 @@ export function ViewerFrame({
     }
   }, [work.isStarred, work.isSaved, work.isFramed]);
 
+  useEffect(() => {
+    setGifsDelta(0);
+    setSyncedGifsBase(null);
+  }, [work.id, work.totalGifs]);
+
+  useEffect(() => {
+    setIsGifsDrawerOpen(false);
+  }, [work.id]);
+
   const favoritesCount = work.artist?.favoritesCount ?? 0;
   const spiritCount = work.artist?.spirit ?? 0;
   const totalStars = Math.max(0, (work.stars ?? 0) + starsDelta);
   const totalSaves = Math.max(0, (work.saves ?? 0) + savesDelta);
+  const totalGifs = Math.max(0, (syncedGifsBase ?? work.totalGifs ?? 0) + gifsDelta);
 
   // ── Handlers ──────────────────────────────────────────────────────────────
 
@@ -448,7 +466,7 @@ export function ViewerFrame({
                 </h1>
 
                 {/* Artist row + actions row */}
-                <div className="flex flex-row items-center justify-between gap-4 mt-2">
+                <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 sm:gap-4 mt-2">
 
                   {/* Left: Avatar + Name + Favourite */}
                   <div className="flex items-center gap-3 min-w-0">
@@ -529,6 +547,13 @@ export function ViewerFrame({
                       count={formatStat(totalSaves)}
                       variant="viewer"
                     />
+
+                    <GifAction
+                      isActive={isGifsDrawerOpen}
+                      onClick={() => setIsGifsDrawerOpen((prev) => !prev)}
+                      count={formatStat(totalGifs)}
+                      variant="viewer"
+                    />
                   </div>
                 </div>
               </motion.div>
@@ -559,6 +584,23 @@ export function ViewerFrame({
           artistAvatar: isValidAvatar ? rawAvatar : undefined,
         }} 
       />
+
+      {showIdentityBlock && !String(work.id).startsWith("rec-") && (
+        <EntityGifsDrawer
+          isOpen={isGifsDrawerOpen}
+          onClose={() => setIsGifsDrawerOpen(false)}
+          entityType="work"
+          entityId={String(work.id)}
+          entityTitle={work.title || "Untitled Work"}
+          ownerProfileId={work.artist?.id}
+          totalGifs={totalGifs}
+          onTotalGifsDelta={(delta) => setGifsDelta((prev) => prev + delta)}
+          onTotalGifsSync={(count) => {
+            setSyncedGifsBase(count);
+            setGifsDelta(0);
+          }}
+        />
+      )}
 
       <AnimatePresence>
         {toastMsg && <CinematicToast message={toastMsg} />}

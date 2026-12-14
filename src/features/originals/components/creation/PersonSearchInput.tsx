@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Search, UserPlus, X, User } from "lucide-react";
 import { apiFetch, getSafeApiErrorMessage, showToast } from "@/lib/api";
+import { resolveMediaUrl } from "@/utils/media";
 
 export interface ProfileEntry {
   id: string;
@@ -156,7 +157,7 @@ export function PersonSearchInput({
             <div className="w-8 h-8 rounded-lg bg-white/10 overflow-hidden flex-shrink-0">
               {selectedProfile.profilePicture ? (
                 <img loading="lazy"
-                  src={selectedProfile.profilePicture}
+                  src={resolveMediaUrl(selectedProfile.profilePicture, "w185")}
                   alt={selectedProfile.name}
                   className="w-full h-full object-cover object-top"
                 />
@@ -238,7 +239,7 @@ export function PersonSearchInput({
                         <div className="w-8 h-8 rounded-lg bg-white/10 overflow-hidden flex-shrink-0">
                           {profile.profilePicture ? (
                             <img loading="lazy"
-                              src={profile.profilePicture}
+                              src={resolveMediaUrl(profile.profilePicture, "w185")}
                               alt={profile.name}
                               className="w-full h-full object-cover object-top grayscale opacity-60"
                             />

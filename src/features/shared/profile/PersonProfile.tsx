@@ -8,6 +8,7 @@ import { ModalWrapper } from "../modals/ModalWrapper";
 import { FavoriteButton } from "../../../components/FavoriteButton";
 import { useAuth } from "../../../context/AuthContext";
 import { apiFetch, getSafeApiErrorMessage, isAuthGuardBlocked, showToast } from "@/lib/api";
+import { resolveMediaUrl } from "@/utils/media";
 
 interface PersonProfileProps {
   person: OriginalStar | OriginalMaker;
@@ -115,7 +116,7 @@ export const PersonProfile = memo(({ person, delay = 0, type = 'Star' }: PersonP
           {/* Film Strip Background */}
           <div className="absolute inset-0 z-0 h-full w-full">
             <img loading="lazy"
-              src={person.imageUrl}
+              src={resolveMediaUrl(person.imageUrl, "w500")}
               alt={person.actorName}
               className="h-full w-full object-cover object-top transition-transform duration-700 ease-[0.16,1,0.3,1] group-hover:scale-[1.03]"
             />
@@ -239,7 +240,7 @@ export const PersonProfile = memo(({ person, delay = 0, type = 'Star' }: PersonP
                       {/* Main Image */}
                       <div className="absolute inset-0 z-0">
                         <img loading="lazy"
-                          src={person.imageUrl}
+                          src={resolveMediaUrl(person.imageUrl, "w500")}
                           alt={person.actorName}
                           className="w-full h-full object-cover object-top scale-[1.02]"
                         />

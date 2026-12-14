@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { DEFAULT_AVATAR_PLACEHOLDER } from "@/constants/placeholders";
+import { resolveMediaUrl } from "@/utils/media";
 
 interface ArtistAvatarProps {
   src?: string | null;
@@ -23,15 +24,16 @@ export function ArtistAvatar({
   const [imgError, setImgError] = useState(false);
 
   const cleanName = name || "Artist";
+  const resolvedSrc = resolveMediaUrl(src, "w342");
 
   // Check if src is a real image URL
   const isRealUrl =
-    src &&
-    !src.startsWith("boring-avatar:") &&
-    (src.startsWith("http://") ||
-      src.startsWith("https://") ||
-      src.startsWith("data:") ||
-      src.startsWith("/"));
+    resolvedSrc &&
+    !resolvedSrc.startsWith("boring-avatar:") &&
+    (resolvedSrc.startsWith("http://") ||
+      resolvedSrc.startsWith("https://") ||
+      resolvedSrc.startsWith("data:") ||
+      resolvedSrc.startsWith("/"));
 
   const hasFullSizing = className.includes("w-full") || className.includes("h-full");
   const roundedClass = /\brounded-/.test(className) ? "" : "rounded-xl";
@@ -44,7 +46,7 @@ export function ArtistAvatar({
   if (isRealUrl && !imgError) {
     return (
       <img
-        src={src}
+        src={resolvedSrc}
         alt={cleanName}
         onError={() => setImgError(true)}
         className={`object-cover ${roundedClass} ${className}`}

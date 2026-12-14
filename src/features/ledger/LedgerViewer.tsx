@@ -50,6 +50,7 @@ import { SurgeInputSection } from "../../components/surge/SurgeInputSection";
 import { ArtistAvatar } from "@/components/ArtistAvatar";
 import { PosterImage } from "@/components/PosterImage";
 import { formatReleaseYear } from "@/utils/time";
+import { resolveMediaUrl } from "@/utils/media";
 import { useAuth } from "../../context/AuthContext";
 import { ConfirmDeleteModal } from "../shared/modals/ConfirmDeleteModal";
 import { CinematicToast } from "../shared/modals/CinematicToast";
@@ -208,7 +209,7 @@ function MakerCardContent({ entry }: { entry: LedgerItem }) {
     <>
       {imageUrl && (
         <img
-          src={imageUrl}
+          src={resolveMediaUrl(imageUrl, "w342")}
           alt={displayName ?? displayRole}
           className="w-full aspect-[3/4] object-cover object-top rounded-sm border border-white/[0.08]"
           loading="lazy"
@@ -412,7 +413,7 @@ function IdentityCardsSections({ entry }: IdentityCardsProps) {
                 <div className="w-10 h-10 rounded-lg overflow-hidden flex-shrink-0 bg-white/[0.05] border border-white/10">
                   {person.imageUrl ? (
                     <img
-                      src={person.imageUrl}
+                      src={resolveMediaUrl(person.imageUrl, "w185")}
                       alt={person.name}
                       className="w-full h-full object-cover object-top"
                       loading="lazy"
@@ -477,7 +478,7 @@ function IdentityCardsSections({ entry }: IdentityCardsProps) {
                 <div className="w-10 h-10 rounded-lg overflow-hidden flex-shrink-0 bg-white/[0.05] border border-white/10">
                   {person.imageUrl ? (
                     <img
-                      src={person.imageUrl}
+                      src={resolveMediaUrl(person.imageUrl, "w185")}
                       alt={person.name}
                       className="w-full h-full object-cover object-top"
                       loading="lazy"
@@ -1438,7 +1439,7 @@ export function LedgerViewer() {
           {entry.starImageUrl && (
             <div className="mb-6">
               <img
-                src={entry.starImageUrl}
+                src={resolveMediaUrl(entry.starImageUrl, "w500")}
                 alt={entry.starName}
                 className="w-full aspect-[4/5] object-cover object-top rounded-2xl border border-white/[0.08]"
               />

@@ -101,9 +101,10 @@ export interface WallPost {
   /** ID of the LedgerItem (experience log) */
   ledgerEntryId?: string;
 
-  /** Reactions and Saves social counters */
+  /** Reactions, Saves, and GIFs social counters */
   totalReactions?: number;
   totalSaves?: number;
+  totalGifs?: number;
 
   /** Viewer interaction flags */
   isSaved?: boolean;

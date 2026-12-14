@@ -4,6 +4,7 @@ import { SectionHeader } from "../../../components/SectionHeader";
 import { Sparkles, Sun, Users, QrCode, Film } from "lucide-react";
 import { PosterImage } from "../../../components/PosterImage";
 import { formatReleaseDate } from "@/utils/time";
+import { resolveMediaUrl } from "@/utils/media";
 import { apiFetch, getSafeApiErrorMessage, showToast } from "@/lib/api";
 import { useState, useEffect } from "react";
 import type { Original } from "@/types/originals";
@@ -309,7 +310,7 @@ export function TopOriginalsSection() {
                             title={`${profile.actorName}${profile.role === "maker" ? " (Maker)" : " (Star)"}`}
                           >
                             <img
-                              src={profile.imageUrl}
+                              src={resolveMediaUrl(profile.imageUrl, "w185")}
                               alt={profile.actorName}
                               className="w-full h-full object-cover"
                               onError={(e) => {

@@ -8,7 +8,10 @@ import { Original } from "@/types/originals";
 import type { Recommendation } from "@/types/recommendations";
 import { ReactionId } from "@/types/reactions";
 import { ReactionAction } from "@/components/actions/ReactionAction";
+import { GifAction } from "@/components/actions/GifAction";
 import { ShareAction } from "@/components/actions/ShareAction";
+import { EntityGifsDrawer } from "@/components/gifs/EntityGifsDrawer";
+import { formatStat } from "@/utils/number";
 import { useAuth } from "@/context/AuthContext";
 import { FHLoader } from "@/components/FHLoader";
 import { apiFetch, getSafeApiErrorMessage, isAuthGuardBlocked, showToast } from "@/lib/api";
@@ -36,6 +39,9 @@ export default function WallPostPage() {
   const [resolvedRecommendation, setResolvedRecommendation] = useState<Recommendation | undefined>(undefined);
   const [activeReaction, setActiveReaction] = useState<ReactionId | null>(null);
   const [copiedShare, setCopiedShare] = useState(false);
+  const [isGifsDrawerOpen, setIsGifsDrawerOpen] = useState(false);
+  const [gifsDelta, setGifsDelta] = useState(0);
+  const [syncedGifsBase, setSyncedGifsBase] = useState<number | null>(null);
 
   useEffect(() => {
     if (!postId) {
@@ -85,6 +91,7 @@ export default function WallPostPage() {
           postedAt: item.postedAt || new Date().toISOString(),
           totalReactions: item.totalReactions ?? 0,
           totalSaves: item.totalSaves ?? 0,
+          totalGifs: item.totalGifs ?? 0,
           isSaved: item.isSaved,
           userReaction: item.userReaction,
         };
@@ -242,6 +249,15 @@ export default function WallPostPage() {
     [post, activeReaction, currentArtist, navigate],
   );
 
+  useEffect(() => {
+    setGifsDelta(0);
+    setSyncedGifsBase(null);
+  }, [post?.id, post?.totalGifs]);
+
+  useEffect(() => {
+    setIsGifsDrawerOpen(false);
+  }, [postId]);
+
   const handleClose = () => {
     if (window.history.length > 1) {
       navigate(-1);
@@ -280,6 +296,9 @@ export default function WallPostPage() {
       : post.type === "QUOTE"
       ? "Quote"
       : "Frame";
+
+  const totalGifs = Math.max(0, (syncedGifsBase ?? post.totalGifs ?? 0) + gifsDelta);
+  const drawerTitle = post.text?.trim() ? post.text.trim() : `${post.artistName}'s ${postLabel}`;
 
   return (
     <div className="fixed inset-0 w-full h-full bg-[#050302] text-white overflow-hidden select-none z-[150]">
@@ -350,8 +369,14 @@ export default function WallPostPage() {
         </div>
       </div>
 
-      {/* Floating Reaction Action (Bottom Right) */}
-      <div className="absolute bottom-6 sm:bottom-8 right-4 z-[300] flex flex-col items-end pointer-events-auto">
+      {/* Floating Reaction & GIFs Action (Bottom Right) */}
+      <div className="absolute bottom-6 sm:bottom-8 right-4 z-[300] flex flex-row items-center gap-2 pointer-events-auto">
+        <GifAction
+          isActive={isGifsDrawerOpen}
+          onClick={() => setIsGifsDrawerOpen((prev) => !prev)}
+          count={formatStat(totalGifs)}
+          variant="viewer"
+        />
         <ReactionAction
           activeReaction={activeReaction}
           onReact={handleReact}
@@ -359,6 +384,21 @@ export default function WallPostPage() {
           variant="floating"
         />
       </div>
+
+      <EntityGifsDrawer
+        isOpen={isGifsDrawerOpen}
+        onClose={() => setIsGifsDrawerOpen(false)}
+        entityType="wall_post"
+        entityId={post.id}
+        entityTitle={drawerTitle}
+        ownerProfileId={post.artistId}
+        totalGifs={totalGifs}
+        onTotalGifsDelta={(delta) => setGifsDelta((prev) => prev + delta)}
+        onTotalGifsSync={(count) => {
+          setSyncedGifsBase(count);
+          setGifsDelta(0);
+        }}
+      />
     </div>
   );
 }

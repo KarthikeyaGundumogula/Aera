@@ -2,6 +2,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Plus, X, User, Briefcase, Camera, Users } from "lucide-react";
 import { PersonSearchInput, CastMember } from "./PersonSearchInput";
+import { resolveMediaUrl } from "@/utils/media";
 
 interface CreationCastSectionProps {
   stars: CastMember[];
@@ -157,7 +158,7 @@ function SelectedPersonRow({
       <div className="w-8 h-8 rounded-lg bg-white/10 overflow-hidden flex-shrink-0">
         {person.profilePicture ? (
           <img loading="lazy"
-            src={person.profilePicture}
+            src={resolveMediaUrl(person.profilePicture, "w185")}
             alt={person.actorName}
             className="w-full h-full object-cover object-top"
           />

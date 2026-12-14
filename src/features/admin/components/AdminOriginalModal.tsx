@@ -18,6 +18,7 @@ import { apiFetch, getSafeApiErrorMessage } from "@/lib/api";
 import { extractSrcId } from "@/utils/embed";
 import { useAuth } from "@/context/AuthContext";
 import { OriginalSearchInput } from "./OriginalSearchInput";
+import { resolveMediaUrl } from "@/utils/media";
 
 interface AdminOriginalModalProps {
   onSuccess?: () => void;
@@ -420,7 +421,7 @@ export function AdminOriginalModal({ onSuccess }: AdminOriginalModalProps) {
                 {/* Image Preview Card */}
                 {coverImgPreview ? (
                   <div className="relative w-44 h-28 rounded-xl overflow-hidden border border-white/20 shadow-xl shrink-0">
-                    <img src={coverImgPreview} alt="Cover Preview" className="w-full h-full object-cover" />
+                    <img src={resolveMediaUrl(coverImgPreview, "w500")} alt="Cover Preview" className="w-full h-full object-cover" />
                     <button
                       type="button"
                       onClick={() => setCoverImgPreview(null)}

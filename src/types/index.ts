@@ -9,4 +9,5 @@ export * from "./ledger";
 export * from "./recommendations";
 export * from "./artists";
 export * from "./discussions";
+export * from "./gifs";
 
